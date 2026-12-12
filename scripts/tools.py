@@ -1,4 +1,4 @@
-"""Find the external tools the scripts call, or say how to install them."""
+"""Find the external tools the scripts call, and say how to install what the plugin needs."""
 
 import os
 import sys
@@ -8,11 +8,17 @@ PLUGIN_ROOT = Path(__file__).resolve().parents[1]
 # npm installs plinkfx inside the plugin, pinned by package-lock.json: never take it from the PATH.
 PLINKFX_DIR = PLUGIN_ROOT / "node_modules" / ".bin"
 
-# tool: (Linux install line, Windows install line)
+# item: (Linux install line, Windows install line)
 INSTALL_LINES = {
     "fluidsynth": ("sudo apt install fluidsynth", "winget install FluidSynth.FluidSynth"),
     "ffmpeg": ("sudo apt install ffmpeg", "winget install Gyan.FFmpeg"),
     "plinkfx": (f'npm ci --prefix "{PLUGIN_ROOT}"',) * 2,
+    "mido": ("sudo apt install python3-mido", "python -m pip install mido"),
+    "soundfont": (
+        "sudo apt install fluid-soundfont-gm",
+        "download a .sf2 or .sf3 SoundFont into %USERPROFILE%\\soundfonts "
+        "(see https://github.com/FluidSynth/fluidsynth/wiki/SoundFont)",
+    ),
 }
 
 

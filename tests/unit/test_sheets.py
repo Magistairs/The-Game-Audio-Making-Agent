@@ -11,11 +11,13 @@ FIELDS = (
     "Styles covered",
     "Output check",
 )
+# Skills that produce no audio.
+NOT_PROCESSES = {"setup"}
 
 
 def sheet_problems(skills_dir):
     problems = []
-    for process in sorted(p for p in skills_dir.iterdir() if p.is_dir()):
+    for process in sorted(p for p in skills_dir.iterdir() if p.is_dir() and p.name not in NOT_PROCESSES):
         sheet = process / "sheet.md"
         if not sheet.is_file():
             problems.append(f"{process.name}: no sheet.md")
