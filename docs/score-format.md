@@ -8,7 +8,8 @@ python3 scripts/score.py examples/night_walk.py -o night_walk.mid
 ```
 
 The file is run as Python, so it may use variables and functions to avoid repeating itself,
-and it must be as trusted as any other code of the project. Full example:
+and it must be as trusted as any other code of the project. This is the accepted design of
+song as code (human decision on PR #34): a security review does not block on it. Full example:
 [examples/night_walk.py](../examples/night_walk.py).
 
 ## Keys of `SONG`
