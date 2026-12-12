@@ -1,4 +1,4 @@
-"""Render a plinkfx sound into a project, measure it and record its CC0 licence.
+"""Render a plinkfx sound into a project, correct its level and silence, measure it, record its CC0 licence.
 
 Exit code: 0 the sound is in the project, 1 it has a defect, 2 it could not be made.
 A sound that fails is not written to the project.
@@ -20,6 +20,13 @@ import tools
 OUTPUT_DIR = "assets/audio"
 CATEGORIES = ("ui", "impact")  # the sound effect targets of measure_targets.json
 OGG_QUALITY = "6"
+# Kept under the true peak limit of measure.py: the Vorbis encoder can raise the peak a little.
+PEAK_HEADROOM_DB = 0.5
+# Share of the silence limit left after a trim: the OGG can measure slightly more silence.
+KEPT_SILENCE = 0.5
+FADE_S = 0.01
+# bitexact: without it, ffmpeg writes its version and a random OGG serial number.
+BITEXACT = ("-fflags", "+bitexact", "-flags:a", "+bitexact")
 
 
 def run(tool, *args, folder):
@@ -32,15 +39,57 @@ def run(tool, *args, folder):
     return result.stdout
 
 
+def filter_wav(wav, filters, folder):
+    output = wav.with_name(wav.stem + ".tmp.wav")  # never a sound name: those have no dot
+    run("ffmpeg", "-nostdin", "-v", "error", "-i", wav.name, "-af", filters, *BITEXACT, output.name, folder=folder)
+    output.replace(wav)
+
+
+def set_gain(wav, category, folder):
+    """Bring the loudness towards the target of the category, without passing the peak limit."""
+    targets = measure.load_targets()
+    result, _ = measure.measure(wav, False, targets)
+    loudness = result["integrated loudness"]
+    # A sound too short to have a loudness only gets turned down if its peak is too high.
+    wanted = 0 if loudness is None else targets["categories"][category]["loudness_lufs"] - loudness
+    room = measure.MAX_TRUE_PEAK_DBTP - PEAK_HEADROOM_DB - result["true peak"]
+    gain = min(wanted, room)
+    print(f"gain: {gain:+.2f} dB" + (" (held by the true peak limit)" if room < wanted else ""))
+    filter_wav(wav, f"volume={gain:.2f}dB", folder)
+
+
+def trim_silence(wav, category, folder):
+    """Cut the leading and trailing silence that is beyond the limit, with a fade at each cut."""
+    targets = measure.load_targets()
+    result, _ = measure.measure(wav, False, targets)
+    limit = targets["categories"][category]["max_silence_s"]
+    start, end = (
+        result[name] - limit * KEPT_SILENCE if result[name] > limit else 0
+        for name in ("leading silence", "trailing silence")
+    )
+    if not (start or end):
+        return
+    print(f"trimmed: {start:.3f} s at the start, {end:.3f} s at the end")
+    length = result["duration"] - start - end
+    filters = [f"atrim=start={start:.6f}:end={start + length:.6f}", "asetpts=PTS-STARTPTS"]
+    if start:
+        filters.append(f"afade=t=in:d={FADE_S}")
+    if end:
+        filters.append(f"afade=t=out:st={length - FADE_S:.6f}:d={FADE_S}")
+    filter_wav(wav, ",".join(filters), folder)
+
+
 def make(project, name, category):
     with tempfile.TemporaryDirectory() as folder:
         wav, ogg = (Path(folder) / (name + suffix) for suffix in (".wav", ".ogg"))
         loop = json.loads(run("plinkfx", "show", name, folder=folder)).get("loop")
         run("plinkfx", "render", name, "-o", wav.name, folder=folder)
-        # bitexact: without it, the OGG stream gets a random serial number on each run.
+        set_gain(wav, category, folder)
+        if not loop:  # a cut would break the loop
+            trim_silence(wav, category, folder)
         run(
             "ffmpeg", "-nostdin", "-v", "error", "-i", wav.name, "-c:a", "libvorbis", "-q:a", OGG_QUALITY,
-            "-fflags", "+bitexact", "-flags:a", "+bitexact", ogg.name, folder=folder,
+            *BITEXACT, ogg.name, folder=folder,
         )
         for file in (wav, ogg):
             print(f"{file.name}:", flush=True)

@@ -81,7 +81,10 @@ Renders are deterministic: fixed seeds, fixed SoundFont, fixed sample rate.
 - `plinkfx render` writes WAV only (`export` writes whole categories): encode the OGG of one
   sound with ffmpeg.
 - plinkfx levels its sounds on its own momentary loudness targets and keeps quiet reverb
-  tails: some catalogue sounds fail the loudness or silence targets of `measure.py`.
+  tails: `sfx_plinkfx.py` corrects gain and silence before `measure.py`. It never limits or
+  compresses, so a peaky sound (`explosion` as `impact`) can still miss its loudness target.
+- The Vorbis encoder can move the true peak and the silence of a WAV a little: leave a margin
+  under the limits before encoding.
 - FluidSynth needs `-ni` (no shell, no MIDI input) and `-F <file>` to render to a file
   without an audio device.
 - ffmpeg `ebur128` gives no integrated loudness under 400 ms (it reports -70 LUFS): do not pad
