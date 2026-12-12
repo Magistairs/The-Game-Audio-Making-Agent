@@ -31,4 +31,8 @@ description: Use when the user sets up the audio tools of a game project, asks w
    `fluid-soundfont-gm`, `FluidR3_GM.sf2` is MIT and its attribution is Frank Wen. Run the
    command only when the user agrees.
 
+   A SoundFont whose file name (or a sub-folder name) has a control character, newline
+   included, or one of ``$ ` " \ ; & | < > ( )`` is listed as skipped. Never put such a name
+   in a shell command, even if you found it another way: stop and ask the user to rename it.
+
 Never install a tool or download a SoundFont: the user does it, then asks to check again.

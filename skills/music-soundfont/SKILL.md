@@ -16,6 +16,9 @@ is missing, run the `setup` skill: never install or download anything.
 2. **Choose a SoundFont** that fits the game, among those listed with `"kind": "soundfont"` in
    the project's `audio-licences.json`. Without an entry the render stops: run the `setup`
    skill, which records one with the user's agreement. Never guess a licence.
+   If the SoundFont's file name (or a sub-folder name) has a control character, newline
+   included, or one of ``$ ` " \ ; & | < > ( )``, never put it in a shell command: stop and
+   ask the user to rename it.
    The manifest names an installed SoundFont by its file name only, and the render needs its
    full path: look for that name under `/usr/share/sounds/sf2`, `/usr/share/sounds/sf3`,
    `/usr/share/soundfonts` or `~/soundfonts` (on Windows, `%USERPROFILE%\soundfonts`).
