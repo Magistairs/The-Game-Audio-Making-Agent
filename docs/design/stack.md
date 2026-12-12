@@ -29,8 +29,8 @@ ffmpeg filters. Reaper is the optional back-end for that, and it is a human step
 |---|---|
 | install | `npm ci` (plinkfx, pinned by `package-lock.json`) |
 | build | none (`null`): nothing to compile |
-| test | `python3 -m pytest -q tests/unit` |
-| headless | `python3 -m pytest -q tests/functional` (renders each process in an empty sample project and measures the output) |
+| test | `python3 -m pytest -q -m "not functional"` |
+| headless | `python3 -m pytest -q -m functional` (renders each process in an empty sample project and measures the output) |
 | capture | none (`null`): audio has nothing to screenshot |
 | serve, play | none (`null`) |
 
@@ -53,6 +53,8 @@ repository.
 See [tests.md](tests.md). pytest finds tests under `tests/unit` (fast, no external tool
 needed: a tool missing makes the test skip, never pass) and `tests/functional` (needs
 FluidSynth, ffmpeg, plinkfx and the test SoundFont; a missing tool makes the test fail).
+`tests/conftest.py` marks every test under `tests/functional` as `functional`, so the
+toolchain commands select by marker and never name a test folder.
 Renders are deterministic: fixed seeds, fixed SoundFont, fixed sample rate.
 
 ## Rules for the implementer
@@ -67,6 +69,8 @@ Renders are deterministic: fixed seeds, fixed SoundFont, fixed sample rate.
 
 ## Known pitfalls
 
+- A test folder named in a toolchain command becomes read-only for the implementer: select
+  tests with a pytest marker instead.
 - Debian's Python refuses `pip install` outside a virtual environment (PEP 668): install
   mido and pytest with apt on Linux.
 - `npx` downloads packages: call `node_modules/.bin/plinkfx` after `npm ci`, never `npx`.

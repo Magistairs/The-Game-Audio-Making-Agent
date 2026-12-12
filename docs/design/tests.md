@@ -2,9 +2,9 @@
 
 | Kind | Used | Why | Command |
 |---|---|---|---|
-| Unit | yes | measurement, sheet check, licence manifest, score → MIDI | `python3 -m pytest -q tests/unit` |
-| Integration | yes, inside unit | render pipeline with fakes for external tools | `python3 -m pytest -q tests/unit` |
-| Real use tests | yes | an empty sample project: each process renders its output, which is measured against thresholds | `python3 -m pytest -q tests/functional` |
+| Unit | yes | measurement, sheet check, licence manifest, score → MIDI | `python3 -m pytest -q -m "not functional"` |
+| Integration | yes, inside unit | render pipeline with fakes for external tools | `python3 -m pytest -q -m "not functional"` |
+| Real use tests | yes | an empty sample project: each process renders its output, which is measured against thresholds | `python3 -m pytest -q -m functional` |
 | Screenshots or captures | no | audio; the measurement replaces them | none |
 | UI tests | no | the plugin has no UI | none |
 
