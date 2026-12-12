@@ -87,6 +87,8 @@ Renders are deterministic: fixed seeds, fixed SoundFont, fixed sample rate.
   under the limits before encoding.
 - FluidSynth needs `-ni` (no shell, no MIDI input) and `-F <file>` to render to a file
   without an audio device.
+- FluidSynth writes 16-bit files by default, and its quiet stems lose resolution once the mix is
+  raised to the loudness target: render with `-O float`.
 - A loop cut at the end of the song loses what still rings there and clicks: render past the
   end (a later `end_of_track`) and mix that tail back onto the start.
 - ffmpeg `ebur128` gives no integrated loudness under 400 ms (it reports -70 LUFS): do not pad

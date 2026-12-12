@@ -56,7 +56,7 @@ def render_stems(midi, soundfont, folder):
         stem.tracks += [mido.MidiTrack(conductor), mido.MidiTrack([*track[:-1], end])]
         source, wav = folder / f"stem{number}.mid", folder / f"stem{number}.wav"
         stem.save(source)
-        command = [fluidsynth, "-ni", "-F", str(wav), "-r", str(SAMPLE_RATE)]
+        command = [fluidsynth, "-ni", "-F", str(wav), "-O", "float", "-r", str(SAMPLE_RATE)]
         run(command + [str(soundfont), str(source)])
         if not wav.is_file():
             raise ValueError(f"fluidsynth wrote no audio for the instrument {track.name!r}")
