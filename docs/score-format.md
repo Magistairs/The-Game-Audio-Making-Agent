@@ -82,6 +82,16 @@ changes the timbre as well as the level. Without any setting every note has velo
 
 A value outside 1-127 is an error.
 
+## Mix
+
+Next to `SONG`, the file may define `MIX`: the gain in dB of an instrument in the final mix,
+0 when absent. Only `scripts/render_music.py` (skill `music-soundfont`) reads it, not the
+MIDI file.
+
+```python
+MIX = {"drums": -3, "lead": 2}
+```
+
 ## Variants
 
 `--tempo-factor` multiplies the tempo without editing the song, for example a faster version
