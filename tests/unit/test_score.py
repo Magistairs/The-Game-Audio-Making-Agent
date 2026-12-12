@@ -79,6 +79,33 @@ def test_a_song_has_at_most_one_drum_kit():
         score.render(drum_song([("kick", 1)], more_drums={"kit": 0}))
 
 
+def test_velocity_is_80_unless_the_instrument_or_the_note_sets_it():
+    # A kit and a melodic instrument with their own velocity, and a plain one.
+    song = drum_song(
+        [("kick", 1), ("snare", 1, 127), ("kick", 2)],
+        lead={"program": 73, "velocity": 60},
+        bass=33,
+    )
+    song["instruments"]["drums"] = {"kit": 8, "velocity": 100}
+    song["sections"]["a"]["lead"] = [("A4", 1), (("C5", "E5"), 1, 1), ("A4", 2)]
+    song["sections"]["a"]["bass"] = [("A2", 4)]
+    tracks = score.render(song).tracks
+
+    assert [[m.velocity for m in t if m.type == "note_on"] for t in tracks] == [
+        [100, 127, 100],
+        [60, 1, 1, 60],
+        [80],
+    ]
+
+
+@pytest.mark.parametrize("velocity", [0, 128])
+def test_a_velocity_out_of_range_fails_naming_where_it_is(velocity):
+    with pytest.raises(ValueError, match="section 'a', instrument 'drums': velocity.*1 to 127"):
+        score.render(drum_song([("kick", 1, velocity)]))
+    with pytest.raises(ValueError, match="instrument 'lead': velocity.*1 to 127"):
+        score.render(drum_song([("kick", 1)], lead={"program": 73, "velocity": velocity}))
+
+
 def test_example_song_renders_to_identical_bytes(tmp_path):
     first = render(EXAMPLE, tmp_path / "first.mid")
     assert render(EXAMPLE, tmp_path / "second.mid") == first
