@@ -1,0 +1,8 @@
+{
+  "name": "the-game-audio-making-agent",
+  "private": true,
+  "license": "MIT",
+  "dependencies": {
+    "plinkfx": "0.3.0"
+  }
+}

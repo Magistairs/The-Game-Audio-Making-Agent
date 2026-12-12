@@ -3,5 +3,27 @@
   "documentLanguage": "en",
   "projectType": "tool",
   "baseBranch": "main",
-  "phase": "define"
+  "phase": "define",
+  "distribution": [
+    "claude-plugin",
+    "other"
+  ],
+  "distributionNotes": {
+    "other": "skills.sh listing, read from the repository"
+  },
+  "toolchain": {
+    "install": "npm ci",
+    "build": null,
+    "test": "python3 -m pytest -q tests/unit",
+    "headless": "python3 -m pytest -q tests/functional",
+    "capture": null,
+    "serve": null,
+    "play": null,
+    "allow": [
+      "python3 -m pytest",
+      "fluidsynth",
+      "ffmpeg",
+      "node_modules/.bin/plinkfx"
+    ]
+  }
 }
