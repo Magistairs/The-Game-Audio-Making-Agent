@@ -1,0 +1,13 @@
+# The Game Audio Making Agent
+
+A Claude Code plugin of processes that make a game's audio, mainly music (song as code → SoundFonts → scripted mix), with SFX through plinkfx. Design: [docs/design/product.md](docs/design/product.md).
+
+## Rules
+
+- Be critical: say plainly when a better option exists, and point out what the user forgot.
+- Talk to the user in `fr`, question and button text included. Write documents, issues and PRs in `en`.
+- Keep features inside the current milestone.
+- Every change goes through an issue and a PR. Never push to `main`.
+- The plugin stands alone: nothing in this repository depends on or refers to another workflow plugin.
+- Agents cannot listen: never claim a sound is good; every PR that changes audio asks the human to listen.
+- Stack, toolchain and pitfalls: [docs/design/stack.md](docs/design/stack.md).

@@ -1,0 +1,74 @@
+# Stack
+
+## Choice
+
+A Claude Code plugin: skills in Markdown, scripts in **Python 3** (3.12 or later) with two
+packages, **mido** (MIDI files) and **pytest** (tests). The scripts call external command-line
+tools: **FluidSynth** (renders MIDI through a SoundFont into WAV), **ffmpeg** (mixes stems,
+encodes OGG, measures loudness with its `ebur128` filter) and **plinkfx** (the SFX back-end,
+pinned through npm).
+
+Compared on 2026-12-12:
+
+| Option | For | Against |
+|---|---|---|
+| Python + mido/pytest (chosen) | the most common language for audio scripts; mido is the usual MIDI library; pytest is well known to the model | two Python packages to install |
+| Python stdlib only | nothing to install from pip | a MIDI writer of our own to maintain |
+| Node/TypeScript | same language as plinkfx and web games | a build step; fewer audio scripts in the wild |
+
+Sources: [mido](https://pypi.org/project/mido/), [pytest](https://pypi.org/project/pytest/),
+[FluidSynth](https://www.fluidsynth.org/), [ffmpeg ebur128](https://ffmpeg.org/ffmpeg-filters.html#ebur128),
+[plinkfx](https://github.com/maximilianfeix/plinkfx).
+
+**What it cannot handle in the final scope:** a polished mix (effects, automation) is beyond
+ffmpeg filters. Reaper is the optional back-end for that, and it is a human step.
+
+## Toolchain
+
+| Command | Value |
+|---|---|
+| install | `npm ci` (plinkfx, pinned by `package-lock.json`) |
+| build | none (`null`): nothing to compile |
+| test | `python3 -m pytest -q tests/unit` |
+| headless | `python3 -m pytest -q tests/functional` (renders each process in an empty sample project and measures the output) |
+| capture | none (`null`): audio has nothing to screenshot |
+| serve, play | none (`null`) |
+
+Installed on the machine by the human (never by an agent):
+
+- **Linux (Debian/Ubuntu):** `sudo apt install python3-mido python3-pytest fluidsynth ffmpeg fluid-soundfont-gm`.
+  The last package is the FluidR3 GM SoundFont (MIT), used by the tests.
+- **Windows:** `winget install Python.Python.3.13 Gyan.FFmpeg FluidSynth.FluidSynth`, then
+  `python -m pip install mido pytest`. Package IDs: unverified.
+- Node.js (for `npm ci` and plinkfx).
+
+A fresh worktree runs `npm ci`; the Python packages and the tools are system-wide.
+
+Distribution: `.claude-plugin/marketplace.json` and `plugin.json` in this repository
+(`claude-plugin`); the skills are also listed on skills.sh (`other` in `distribution`), which reads them from the
+repository.
+
+## Test strategy
+
+See [tests.md](tests.md). pytest finds tests under `tests/unit` (fast, no external tool
+needed: a tool missing makes the test skip, never pass) and `tests/functional` (needs
+FluidSynth, ffmpeg, plinkfx and the test SoundFont; a missing tool makes the test fail).
+Renders are deterministic: fixed seeds, fixed SoundFont, fixed sample rate.
+
+## Rules for the implementer
+
+- Scripts live in `scripts/`, skills in `skills/<process>/SKILL.md`; each process has its
+  sheet in `skills/<process>/sheet.md`.
+- Every external tool is called through one helper that checks it is on the PATH and gives
+  the install line on failure. Never download anything while rendering.
+- Generated audio (WAV, OGG) in tests goes to a temporary folder, never into the repository.
+- SoundFonts are never committed: they are installed by the human and listed with their
+  licence in the licence manifest.
+
+## Known pitfalls
+
+- Debian's Python refuses `pip install` outside a virtual environment (PEP 668): install
+  mido and pytest with apt on Linux.
+- `npx` downloads packages: call `node_modules/.bin/plinkfx` after `npm ci`, never `npx`.
+- FluidSynth needs `-ni` (no shell, no MIDI input) and `-F <file>` to render to a file
+  without an audio device.

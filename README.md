@@ -6,4 +6,4 @@ Each process declares how it meets the criteria of [The Game Making Agent](https
 (unattended-safe or human step, cost and API keys, licence of the output, styles covered,
 how the output is verified), so that a gma project can choose it. It works without gma too.
 
-Status: started; the first processes come from the Greenwood test project.
+Status: started. The focus is music (a song written as code, rendered through SoundFonts, mixed by script); sound effects go through [plinkfx](https://github.com/maximilianfeix/plinkfx). See [docs/design/product.md](docs/design/product.md).
