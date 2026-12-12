@@ -87,6 +87,14 @@ def test_commands_and_outputs(monkeypatch, tmp_path, commands, measured):
         }
 
 
+def test_missing_song_names_the_full_path(tmp_path, capsys, commands):
+    licences.add(tmp_path, "font.sf2", "soundfont", "a package", "MIT")
+
+    assert render_music.main([".", "audio/missing.py", *ARGS[1:]]) == 2
+
+    assert f"{tmp_path / 'audio/missing.py'}: no such song file" in capsys.readouterr().err
+
+
 @pytest.mark.parametrize("licence", [None, " "])
 def test_stops_without_a_soundfont_licence(tmp_path, capsys, commands, licence):
     if licence:

@@ -47,7 +47,10 @@ is missing, run the `setup` skill: never install or download anything.
        --soundfont "<full path of the SoundFont>" -o assets/audio/theme.ogg
    ```
 
-   Relative paths start at the project folder. Each instrument is rendered to its own stem,
+   Song, `-o` and `--soundfont` paths are absolute or relative to the project folder; outside it, a
+   SoundFont is matched in the manifest by file name (give its full path, not a symlink to it).
+
+   Each instrument is rendered to its own stem,
    the stems are mixed, the mix is set to the music loudness target and encoded, then checked
    with `scripts/measure.py --category music --loop`.
 
