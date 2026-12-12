@@ -10,6 +10,13 @@ def bass(root):
     return [(root, 1.5), (root, 0.5), (None, 1), (root, 1)]
 
 
+# One bar: kick on beats 1 and 3, snare on 2 and 4, hi-hat on every half beat.
+BEAT = [
+    (("kick", "hihat"), 0.5), ("hihat", 0.5),
+    (("snare", "hihat"), 0.5), ("hihat", 0.5),
+] * 2
+
+
 SONG = {
     "tempo": 96,
     "key": "Am",
@@ -17,6 +24,7 @@ SONG = {
         "lead": 73,  # flute
         "keys": 4,  # electric piano
         "bass": 33,  # fingered bass
+        "drums": {"kit": 0},  # standard kit
     },
     "sections": {
         "intro": {
@@ -32,6 +40,7 @@ SONG = {
             ],
             "keys": [(AM, 4), (F, 4), (G, 4), (AM, 4)],
             "bass": bass("A2") + bass("F2") + bass("G2") + bass("A2"),
+            "drums": BEAT * 4,
         },
     },
     "form": ["intro", "theme", "theme"],
