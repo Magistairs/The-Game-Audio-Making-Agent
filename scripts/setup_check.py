@@ -61,7 +61,8 @@ def main(argv=None):
 
     for name, found in present.items():
         print(f"{name}: {'ok' if found else 'missing'}")
-        if not found:
+        # An installed SoundFont needs a licence entry, not an install: see below.
+        if not found and not (name == "soundfont" and soundfonts):
             linux, windows = tools.INSTALL_LINES[name]
             print(f"  Linux: {linux}\n  Windows: {windows}")
 
@@ -73,6 +74,7 @@ def main(argv=None):
         print(
             f'  record one: {python} "{script}" add "{project}" "<file>" --kind soundfont'
             ' --source "<where it comes from>" --licence "<its licence>"'
+            ' --attribution "<credit, or empty>"'
         )
     return 0 if all(present.values()) else 1
 
