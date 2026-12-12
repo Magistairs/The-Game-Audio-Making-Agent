@@ -2,7 +2,7 @@
 
 | Kind | Used | Why | Command |
 |---|---|---|---|
-| Unit | yes | measurement, sheet check, licence manifest, score → MIDI | `python3 -m pytest -q -m "not functional"` |
+| Unit | yes | measurement, sheet check, licence manifest, score → MIDI, setup check, tool helper, process scripts | `python3 -m pytest -q -m "not functional"` |
 | Integration | yes, inside unit | render pipeline with fakes for external tools | `python3 -m pytest -q -m "not functional"` |
 | Real use tests | yes | an empty sample project: each process renders its output, which is measured against thresholds | `python3 -m pytest -q -m functional` |
 | Screenshots or captures | no | audio; the measurement replaces them | none |
