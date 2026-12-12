@@ -12,6 +12,7 @@ def test_lists_every_item_and_fails_with_install_lines_when_one_is_missing(monke
     (fonts / "gm.sf2").touch()
     monkeypatch.setenv("PATH", str(path))
     monkeypatch.setattr(tools.sys, "platform", "linux")
+    monkeypatch.delenv("CLAUDE_PLUGIN_DATA", raising=False)
     monkeypatch.setattr(tools, "PLINKFX_DIR", plinkfx)
     monkeypatch.setattr(setup_check, "SOUNDFONT_DIRS", [fonts])
     monkeypatch.setattr(setup_check.importlib.util, "find_spec", lambda name: object())

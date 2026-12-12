@@ -62,7 +62,7 @@ def main(argv=None):
     for name, found in present.items():
         print(f"{name}: {'ok' if found else 'missing'}")
         if not found:
-            linux, windows = tools.INSTALL_LINES[name]
+            linux, windows = tools.install_lines(name)
             print(f"  Linux: {linux}\n  Windows: {windows}")
 
     if not present["soundfont"] and soundfonts:

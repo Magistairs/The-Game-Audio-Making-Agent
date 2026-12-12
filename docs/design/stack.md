@@ -34,7 +34,8 @@ ffmpeg filters. Reaper is the optional back-end for that, and it is a human step
 | capture | none (`null`): audio has nothing to screenshot |
 | serve, play | none (`null`) |
 
-Installed on the machine by the human (never by an agent):
+Installed on the machine by the human (never by an agent; only plinkfx of an installed plugin is
+installed by the setup skill, see below):
 
 - **Linux (Debian/Ubuntu):** `sudo apt install python3-mido python3-pytest fluidsynth ffmpeg fluid-soundfont-gm`.
   The last package is the FluidR3 GM SoundFont (MIT), used by the tests.
@@ -43,6 +44,21 @@ Installed on the machine by the human (never by an agent):
 - Node.js (for `npm ci` and plinkfx).
 
 A fresh worktree runs `npm ci`; the Python packages and the tools are system-wide.
+
+## Where plinkfx is installed
+
+- **Development** (checkout, worktrees, tests): `node_modules/.bin` of the repository, from
+  `npm ci`.
+- **Installed plugin:** `node_modules/.bin` of the plugin's persistent data folder,
+  `${CLAUDE_PLUGIN_DATA}` (`~/.claude/plugins/data/<id>/`). Claude Code keeps it across plugin
+  updates and by default deletes it on uninstall; `${CLAUDE_PLUGIN_ROOT}` changes on each
+  update ([plugin manifest reference, environment variables](https://code.claude.com/docs/en/plugins-reference#environment-variables)).
+  The setup skill copies the plugin's `package.json` and `package-lock.json` there and runs
+  `npm ci`. An install whose copied lock file differs from the plugin's one counts as missing.
+
+The variable is substituted in the text of a skill but **not** exported to the commands Claude
+runs through Bash
+([where each variable resolves](https://code.claude.com/docs/en/plugins-reference#where-each-variable-resolves)).
 
 Distribution: `.claude-plugin/marketplace.json` and `plugin.json` in this repository
 (`claude-plugin`); the skills are also listed on skills.sh (`other` in `distribution`), which reads them from the
@@ -63,6 +79,9 @@ Renders are deterministic: fixed seeds, fixed SoundFont, fixed sample rate.
   sheet in `skills/<process>/sheet.md`.
 - Every external tool is called through one helper that checks it is on the PATH and gives
   the install line on failure. Never download anything while rendering.
+- A skill that runs a script using plinkfx sets `CLAUDE_PLUGIN_DATA="${CLAUDE_PLUGIN_DATA}"`
+  on the command (`skills/setup/SKILL.md`): without it the script looks for the development
+  install.
 - Generated audio (WAV, OGG) in tests goes to a temporary folder, never into the repository.
 - SoundFonts are never committed: they are installed by the human and listed with their
   licence in the licence manifest.

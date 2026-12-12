@@ -103,8 +103,9 @@ soundfonts and a scripted mix are below what a human produces in a DAW.
 
 Install the plugin, then run a setup skill. It checks the tools (FluidSynth, ffmpeg) and
 that at least one soundfont is installed, with its licence recorded, and says what is
-missing without installing anything. Then produce one SFX and one short loop. Target: a
-first result within 15 minutes, once the tools are installed.
+missing. It installs nothing, except plinkfx in the plugin's persistent data folder. Then
+produce one SFX and one short loop. Target: a first result within 15 minutes, once the tools
+are installed.
 
 ## Final scope
 
