@@ -45,7 +45,7 @@ Installed on the machine by the human (never by an agent):
 A fresh worktree runs `npm ci`; the Python packages and the tools are system-wide.
 
 Distribution: `.claude-plugin/marketplace.json` and `plugin.json` in this repository
-(`claude-plugin`); the skills are also listed on skills.sh, which reads them from the
+(`claude-plugin`); the skills are also listed on skills.sh (`other` in `distribution`), which reads them from the
 repository.
 
 ## Test strategy

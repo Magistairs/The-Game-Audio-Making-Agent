@@ -8,9 +8,6 @@
     "claude-plugin",
     "other"
   ],
-  "distributionNotes": {
-    "other": "skills.sh listing, read from the repository"
-  },
   "toolchain": {
     "install": "npm ci",
     "build": null,
