@@ -36,7 +36,7 @@ def has_tool(name):
 
 def installed_soundfonts(project):
     """Return the usable SoundFonts. Print a line for each one skipped because of its name."""
-    found = []
+    found = {}  # real file: the path listed for it
     for folder in [project / name for name in licences.AUDIO_DIRS] + SOUNDFONT_DIRS:
         for path in sorted(folder.rglob("*")):
             if path.suffix.lower() not in licences.SOUNDFONT_SUFFIXES or not path.is_file():
@@ -50,8 +50,13 @@ def installed_soundfonts(project):
                     " (? stands for a control character or shell metacharacter)"
                 )
             else:
-                found.append(path)
-    return found
+                real = path.resolve()
+                listed = found.setdefault(real, path)
+                # Prefer the file over a system link to it (default-GM). A link in the project
+                # stays: the manifest records it under its own path.
+                if listed.is_symlink() and not path.is_symlink() and not listed.is_relative_to(project):
+                    found[real] = path
+    return list(found.values())
 
 
 def main(argv=None):
