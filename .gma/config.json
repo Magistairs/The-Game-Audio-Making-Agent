@@ -3,7 +3,7 @@
   "documentLanguage": "en",
   "projectType": "tool",
   "baseBranch": "main",
-  "phase": "define",
+  "phase": "prototype",
   "distribution": [
     "claude-plugin",
     "other"

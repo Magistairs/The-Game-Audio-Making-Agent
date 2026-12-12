@@ -19,7 +19,7 @@ All five are required.
 |---|---|
 | `tempo` | beats per minute |
 | `key` | key signature: `"C"`, `"F#"`, `"Bb"`, and with `m` for minor: `"Am"`, `"C#m"` |
-| `instruments` | `{name: General MIDI program}`, at most 15 entries, plus at most one [drum kit](#drums). Programs are numbered from 0 (0 is the acoustic grand piano) |
+| `instruments` | `{name: General MIDI program}`, at most 15 entries, plus at most one [drum kit](#drums). Programs are numbered from 0 (0 is the acoustic grand piano). See [Velocity](#velocity) to set how hard an instrument plays |
 | `sections` | `{section name: {instrument name: pattern}}` |
 | `form` | the section names in playing order; a name may repeat |
 
@@ -27,7 +27,8 @@ The key is written in the MIDI file as information: it does not transpose or cha
 
 ## Patterns
 
-A pattern is a list of `(pitch, beats)` pairs, played one after the other.
+A pattern is a list of `(pitch, beats)` pairs, played one after the other. An entry may add
+a [velocity](#velocity) as a third element: `(pitch, beats, velocity)`.
 
 | Pitch | Meaning |
 |---|---|
@@ -64,6 +65,23 @@ instruments. An unknown name is an error.
 | `pedal_hihat` | 44 | `tambourine` | 54 |
 | `open_hihat` | 46 | `cowbell` | 56 |
 
+## Velocity
+
+Velocity is how hard a note is played, a whole number from 1 to 127. In a SoundFont it
+changes the timbre as well as the level. Without any setting every note has velocity 80.
+
+- **Per instrument:** declare it as `{"program": program, "velocity": velocity}`, or for the
+  drum kit `{"kit": program, "velocity": velocity}`.
+- **Per note:** a third element of a pattern entry overrides the instrument's velocity for
+  this entry only; on a chord it applies to all its notes.
+
+```python
+"instruments": {"keys": {"program": 4, "velocity": 64}},  # a softer part
+"sections": {"a": {"keys": [("A3", 1, 100), ("C4", 1), ("E4", 2)]}},  # an accent on A3
+```
+
+A value outside 1-127 is an error.
+
 ## Variants
 
 `--tempo-factor` multiplies the tempo without editing the song, for example a faster version
@@ -79,5 +97,4 @@ python3 scripts/score.py examples/night_walk.py -o night_walk_fast.mid --tempo-f
   `instruments`. The first track also holds the tempo and the key.
 - Each instrument has its own channel. Channel 10 (index 9), the General MIDI percussion
   channel, is used by the drum kit only.
-- Every note has velocity 80: levels are set at the mix.
 - The same song and options always give the same bytes.
