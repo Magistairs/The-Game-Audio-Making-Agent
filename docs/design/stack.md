@@ -73,6 +73,8 @@ Renders are deterministic: fixed seeds, fixed SoundFont, fixed sample rate.
   tests with a pytest marker instead.
 - Debian's Python refuses `pip install` outside a virtual environment (PEP 668): install
   mido and pytest with apt on Linux.
+- On Windows, `shutil.which` searches the current directory first, even with `path=`: find
+  tools through `scripts/tools.py`, which only looks in explicit absolute folders.
 - `npx` downloads packages: call `node_modules/.bin/plinkfx` after `npm ci`, never `npx`.
 - FluidSynth needs `-ni` (no shell, no MIDI input) and `-F <file>` to render to a file
   without an audio device.

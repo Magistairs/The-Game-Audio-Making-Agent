@@ -1,6 +1,6 @@
 """Find the external tools the scripts call, or say how to install them."""
 
-import shutil
+import os
 import sys
 from pathlib import Path
 
@@ -27,7 +27,16 @@ def install_line(name):
 
 def require(name):
     """Return the path of the tool, or raise MissingTool with its install line."""
-    path = shutil.which(name, path=str(PLINKFX_DIR) if name == "plinkfx" else None)
-    if path is None:
-        raise MissingTool(f"{name} is not available. Install it with: {install_line(name)}")
-    return path
+    # Not shutil.which: on Windows it searches the current directory first, even with path=,
+    # so a file planted in the game project would be run instead of the real tool.
+    if name == "plinkfx":
+        folders, suffix = [PLINKFX_DIR], ".cmd"
+    else:
+        entries = os.environ.get("PATH", "").split(os.pathsep)
+        folders, suffix = [Path(e) for e in entries if os.path.isabs(e)], ".exe"
+    file = name + (suffix if sys.platform == "win32" else "")
+    for folder in folders:
+        path = folder / file
+        if path.is_file() and os.access(path, os.X_OK):
+            return str(path)
+    raise MissingTool(f"{name} is not available. Install it with: {install_line(name)}")
