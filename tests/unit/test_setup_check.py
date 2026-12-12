@@ -84,3 +84,12 @@ def test_skips_a_soundfont_whose_name_is_unsafe_in_a_shell_command(monkeypatch, 
         f"  installed, without a licence entry: {fonts / 'plain.sf2'}"
     ]
     assert any("record one" in line for line in lines)
+
+
+def test_the_credits_known_by_the_setup_skill_are_safe_in_the_record_command():
+    text = (tools.PLUGIN_ROOT / "skills" / "setup" / "SKILL.md").read_text(encoding="utf-8")
+    rows = [line.strip().strip("|").split("|") for line in text.splitlines() if ".sf2`" in line or "MuseScore" in line]
+    values = [cell.strip() for row in rows if len(row) == 3 for cell in row[1:]]
+
+    assert len(values) == 4
+    assert not [value for value in values if any(map(setup_check.is_unsafe, value))]
