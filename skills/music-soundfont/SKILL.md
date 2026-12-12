@@ -57,8 +57,12 @@ is missing, run the `setup` skill: never install or download anything.
    - `true peak`: lower the gain of the loudest instrument, often the drums;
    - `leading silence` or `trailing silence`: start and end the song with notes, not rests;
    - `loop seam`: make the last bar lead into the first.
-7. **Hand over** the file for the user to listen to. You cannot hear it: never say it sounds
-   good. Report the measured values and what they should listen for, such as the loop point
-   and the balance of the instruments. With the render, report the chosen instruments (General
-   MIDI name and program, drum kit) and the style they come from, so that the user can ask for
-   others.
+7. **Hand over** the file. You cannot hear it: never say it sounds good. Give its absolute
+   path as a clickable `file://` link and, in an interactive session, offer to play it
+   (`ffplay -nodisp -autoexit -loop 2 <file>` to hear the seam). Report the measured values,
+   what to listen for (loop point, balance), and the chosen instruments (General MIDI name and
+   program, drum kit) with their style, so that the user can ask for others. If the user hears
+   clipping or dropouts the measurements do not show, check the file before changing the song,
+   since playback in a virtual machine often stutters:
+   `ffmpeg -hide_banner -i <file> -af astats=measure_perchannel=none,silencedetect=n=-60dB:d=0.02 -f null -`
+   (a peak level under 0 dB, a flat factor of 0 and no `silence_start` mean a clean file).

@@ -28,8 +28,8 @@ its output, the styles it covers, and how its output is checked. A project, or a
 working in it, can pick a process from these facts instead of guessing.
 
 It is a standalone domain plugin. It does not depend on any other plugin, and nothing in
-this repository refers to one. A workflow plugin installed in the same project (such as
-The Game Making Agent) uses its skills like those of any other plugin.
+this repository refers to one, except the README's closing "Made with" credit line. A
+workflow plugin installed in the same project uses its skills like those of any other plugin.
 
 ## Audience
 
