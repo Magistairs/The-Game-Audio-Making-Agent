@@ -96,8 +96,11 @@ def render(project, song, soundfont, output):
     soundfont = project / soundfont
     if not soundfont.is_file():
         raise ValueError(f"{soundfont}: no such SoundFont")
+    path = project / song
+    if not path.exists():
+        raise ValueError(f"{path}: no such song file (relative paths start at the project folder)")
     try:  # the song is code: it can fail in any way
-        module = runpy.run_path(str(project / song))
+        module = runpy.run_path(str(path))
         midi = score.render(module["SONG"])
         gains = dict(module.get("MIX", {}))
     except Exception as error:
@@ -138,9 +141,17 @@ def render(project, song, soundfont, output):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("project", help="folder of the game project")
-    parser.add_argument("song", help="Python file that defines SONG, and optionally MIX")
-    parser.add_argument("--soundfont", required=True, help="SoundFont listed in the manifest")
-    parser.add_argument("-o", "--output", required=True, help="OGG file to write")
+    relative = "absolute, or relative to the project folder"
+    parser.add_argument(
+        "song", help=f"Python file that defines SONG, and optionally MIX; {relative}"
+    )
+    parser.add_argument(
+        "--soundfont",
+        required=True,
+        help=f"SoundFont listed in the manifest; {relative}. Outside the project, "
+        "the manifest matches it by file name",
+    )
+    parser.add_argument("-o", "--output", required=True, help=f"OGG file to write; {relative}")
     args = parser.parse_args(argv)
     if not args.output.lower().endswith(".ogg"):
         parser.error("the output must be an .ogg file")
