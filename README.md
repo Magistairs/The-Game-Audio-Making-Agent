@@ -4,7 +4,7 @@ A Claude Code plugin of processes to make the audio of a game: sound effects and
 
 Each process declares how it meets the criteria of [The Game Making Agent](https://github.com/Magistairs/The-Game-Making-Agent)
 (unattended-safe or human step, cost and API keys, licence of the output, styles covered,
-how the output is verified), so that a gma project can choose it. It works without gma too.
+how the output is verified), so that a tgma project can choose it. It works without tgma too.
 
 Status: started. The focus is music (a song written as code, rendered through SoundFonts, mixed by script); sound effects go through [plinkfx](https://github.com/maximilianfeix/plinkfx). See [docs/design/product.md](docs/design/product.md).
 
