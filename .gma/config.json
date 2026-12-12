@@ -11,8 +11,8 @@
   "toolchain": {
     "install": "npm ci",
     "build": null,
-    "test": "python3 -m pytest -q tests/unit",
-    "headless": "python3 -m pytest -q tests/functional",
+    "test": "python3 -m pytest -q -m \"not functional\"",
+    "headless": "python3 -m pytest -q -m functional",
     "capture": null,
     "serve": null,
     "play": null,
@@ -20,7 +20,8 @@
       "python3 -m pytest",
       "fluidsynth",
       "ffmpeg",
-      "node_modules/.bin/plinkfx"
+      "node_modules/.bin/plinkfx",
+      "claude plugin validate"
     ]
   },
   "claudePlan": "max5",
