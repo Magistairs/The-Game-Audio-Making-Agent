@@ -1,13 +1,13 @@
 # The Game Audio Making Agent: product design
 
-Current milestone: M1, synthesised SFX and soundfont music
+Current milestone: M1, plinkfx SFX and soundfont music
 
 ## Design status
 
 | Topic | State | Note |
 |---|---|---|
 | Pitch | decided | |
-| Comparable tools | open | the market step (5b) researches them; blocks `market.md` |
+| Comparable tools | decided | see [market.md](market.md) |
 | Audience | decided | |
 | Core loop | decided | |
 | Pillars and anti-pillars | decided | |
@@ -80,14 +80,14 @@ Planned processes (final scope):
 
 | Kind | Process | Run mode |
 |---|---|---|
-| SFX | Synthesis from parameter recipes (from the Greenwood test project) | unattended |
+| SFX | Synthesis through plinkfx (an existing plugin, see [market.md](market.md)): this process adds the sheet and the licence manifest | unattended |
 | SFX | Processing of recordings or free packs (trim, normalise, variations) | unattended once files exist |
 | SFX | BYOK generation | human step |
 | Music | Song as code → MIDI → one stem per instrument through soundfonts → scripted mix and export | unattended once tools and soundfonts are installed |
 | Music | Processing of BYOK or free tracks (loop cut, normalise) | unattended once files exist |
 | Music | Adaptive music (layers and variants from one score) | unattended |
 
-Plus one shared measurement tool used by every process.
+Plus one shared measurement tool used by every process. SFX synthesis is not rebuilt here: plinkfx already does it, with its own measurement, so this plugin's own work is the music.
 
 **Music process.** Claude writes the song as code. The code is rendered to MIDI, then each
 instrument is rendered through a soundfont, and a script mixes the stems and exports the
@@ -120,12 +120,12 @@ The rendered files fit any engine.
 
 ## First milestone
 
-**M1: synthesised SFX and soundfont music.**
+**M1: plinkfx SFX and soundfont music.**
 
-- In: the sheet format; the SFX synthesis process extracted from Greenwood; the soundfont
+- In: the sheet format; the SFX process that drives plinkfx; the soundfont
   music process (FluidSynth and ffmpeg baseline) producing one loop; the shared
   measurement tool; the licence manifest; the setup skill.
-- Out: Reaper back-end, BYOK processes, adaptive music.
+- Out: Reaper back-end, BYOK processes, adaptive music, any synth of our own.
 - Proves all three pillars on two real processes, one SFX and one music.
 
 ## Test strategy
@@ -145,6 +145,8 @@ None yet.
 - Judging how a sound sounds (see anti-pillars).
 - A runtime audio engine.
 - Voice, TTS and spatial audio.
+- A library of ready-made sounds: existing packs enter through the processing process.
+- A synthesis engine of our own for SFX: plinkfx covers it.
 
 ## Trade-offs
 

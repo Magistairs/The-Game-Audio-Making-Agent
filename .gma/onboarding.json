@@ -1,9 +1,9 @@
 {
-  "step": "market",
-  "done": ["name", "tools", "language", "repository", "definition"],
+  "step": "voice",
+  "done": ["name", "tools", "language", "repository", "definition", "market"],
   "skipped": [],
   "topics": {
-    "pitch": "decided", "comparable-tools": "open", "audience": "decided", "core-loop": "decided",
+    "pitch": "decided", "comparable-tools": "decided", "audience": "decided", "core-loop": "decided",
     "pillars": "decided", "interface": "decided", "main-features": "decided", "first-use": "decided",
     "final-scope": "decided", "platforms": "decided", "first-milestone": "decided", "test-strategy": "decided"
   }
