@@ -17,6 +17,14 @@ SOUNDFONT_DIRS = [
     Path.home() / "soundfonts",
 ]
 
+# The skills paste a SoundFont path between double quotes into a shell command.
+SHELL_METACHARACTERS = set('$`"\\;&|<>()')
+
+
+def is_unsafe(char):
+    # isprintable() is false for control characters, line separators included.
+    return char in SHELL_METACHARACTERS or not char.isprintable()
+
 
 def has_tool(name):
     try:
@@ -27,13 +35,23 @@ def has_tool(name):
 
 
 def installed_soundfonts(project):
-    folders = [project / folder for folder in licences.AUDIO_DIRS] + SOUNDFONT_DIRS
-    return [
-        path
-        for folder in folders
-        for path in sorted(folder.rglob("*"))
-        if path.suffix.lower() in licences.SOUNDFONT_SUFFIXES and path.is_file()
-    ]
+    """Return the usable SoundFonts. Print a line for each one skipped because of its name."""
+    found = []
+    for folder in [project / name for name in licences.AUDIO_DIRS] + SOUNDFONT_DIRS:
+        for path in sorted(folder.rglob("*")):
+            if path.suffix.lower() not in licences.SOUNDFONT_SUFFIXES or not path.is_file():
+                continue
+            # Sub-folders come from the same pack as the file. as_posix: a Windows separator is fine.
+            name = path.relative_to(folder).as_posix()
+            if any(map(is_unsafe, name)):
+                shown = "".join("?" if is_unsafe(char) else char for char in name)
+                print(
+                    f"skipped a SoundFont in {folder} because of its name, rename it: {shown}"
+                    " (? stands for a control character or shell metacharacter)"
+                )
+            else:
+                found.append(path)
+    return found
 
 
 def main(argv=None):
