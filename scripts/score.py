@@ -8,7 +8,7 @@ from fractions import Fraction
 import mido
 
 TICKS_PER_BEAT = 480
-VELOCITY = 80
+DEFAULT_VELOCITY = 80
 # Channel 10 (index 9) is percussion in General MIDI: only the drum kit uses it.
 DRUM_CHANNEL = 9
 CHANNELS = [channel for channel in range(16) if channel != DRUM_CHANNEL]
@@ -61,13 +61,18 @@ def exact(beats):
     return value
 
 
+def check_velocity(velocity, where):
+    if not (isinstance(velocity, int) and 1 <= velocity <= 127):
+        raise ValueError(f"{where}: velocity must be a whole number from 1 to 127, not {velocity!r}")
+
+
 def section_lengths(song):
     lengths = {}
     for name, patterns in song["sections"].items():
         unknown = patterns.keys() - song["instruments"].keys()
         if unknown:
             raise ValueError(f"section {name!r}: unknown instruments {sorted(unknown)}")
-        found = {instrument: sum(exact(b) for _, b in p) for instrument, p in patterns.items()}
+        found = {i: sum(exact(b) for _, b, *_ in p) for i, p in patterns.items()}
         if len(set(found.values())) != 1:
             beats = {instrument: str(total) for instrument, total in found.items()}
             raise ValueError(f"section {name!r}: patterns must have the same length, got {beats}")
@@ -79,9 +84,13 @@ def render(song, tempo_factor=1.0):
     """Return the mido.MidiFile of a song. The same input gives the same file."""
     if not tempo_factor > 0:
         raise ValueError("the tempo factor must be positive")
-    instruments = song["instruments"]
-    # A drum kit is declared as {"kit": program}, a melodic instrument as its program.
-    kits = [name for name, program in instruments.items() if isinstance(program, dict)]
+    # A melodic instrument is declared as its program or {"program": program}, a drum kit as
+    # {"kit": program}; both dictionaries may also set a "velocity".
+    instruments = {
+        name: spec if isinstance(spec, dict) else {"program": spec}
+        for name, spec in song["instruments"].items()
+    }
+    kits = [name for name, spec in instruments.items() if "kit" in spec]
     if len(kits) > 1:
         raise ValueError(f"at most one drum kit, got {kits}")
     if len(instruments) - len(kits) > len(CHANNELS):
@@ -93,23 +102,25 @@ def render(song, tempo_factor=1.0):
 
     midi = mido.MidiFile(ticks_per_beat=TICKS_PER_BEAT)
     melodic_channels = iter(CHANNELS)
-    for instrument, program in instruments.items():
+    for instrument, spec in instruments.items():
         if instrument in kits:
-            channel, program, number = DRUM_CHANNEL, program["kit"], drum_number
+            channel, program, number = DRUM_CHANNEL, spec["kit"], drum_number
         else:
-            channel, number = next(melodic_channels), note_number
+            channel, program, number = next(melodic_channels), spec["program"], note_number
+        default_velocity = spec.get("velocity", DEFAULT_VELOCITY)
+        check_velocity(default_velocity, f"instrument {instrument!r}")
         track = midi.add_track(instrument)
         if len(midi.tracks) == 1:
             track.extend([tempo, key])
         track.append(mido.Message("program_change", channel=channel, program=program))
         last_tick = 0
 
-        def add(kind, beat, note):
+        def add(kind, beat, note, velocity):
             nonlocal last_tick
             tick = round(beat * TICKS_PER_BEAT)
             track.append(
                 mido.Message(
-                    kind, channel=channel, note=note, velocity=VELOCITY, time=tick - last_tick
+                    kind, channel=channel, note=note, velocity=velocity, time=tick - last_tick
                 )
             )
             last_tick = tick
@@ -117,15 +128,17 @@ def render(song, tempo_factor=1.0):
         section_start = Fraction(0)
         for name in song["form"]:
             start = section_start
-            for pitch, beats in song["sections"][name].get(instrument, []):
+            for pitch, beats, *override in song["sections"][name].get(instrument, []):
+                [velocity] = override or [default_velocity]
+                check_velocity(velocity, f"section {name!r}, instrument {instrument!r}")
                 end = start + exact(beats)
                 if pitch is not None:
                     names = [pitch] if isinstance(pitch, str) else pitch
                     notes = [number(n) for n in names]
                     for note in notes:
-                        add("note_on", start, note)
+                        add("note_on", start, note, velocity)
                     for note in notes:
-                        add("note_off", end, note)
+                        add("note_off", end, note, velocity)
                 start = end
             section_start += lengths[name]
         # The end of the track keeps the final rests, so that the song loops in time.

@@ -11,10 +11,13 @@ def bass(root):
 
 
 # One bar: kick on beats 1 and 3, snare on 2 and 4, hi-hat on every half beat.
+# A third element is a velocity: here an accent on the first beat of the bar.
 BEAT = [
+    (("kick", "hihat"), 0.5, 105), ("hihat", 0.5),
+    (("snare", "hihat"), 0.5), ("hihat", 0.5),
     (("kick", "hihat"), 0.5), ("hihat", 0.5),
     (("snare", "hihat"), 0.5), ("hihat", 0.5),
-] * 2
+]
 
 
 SONG = {
@@ -22,7 +25,7 @@ SONG = {
     "key": "Am",
     "instruments": {
         "lead": 73,  # flute
-        "keys": 4,  # electric piano
+        "keys": {"program": 4, "velocity": 64},  # electric piano, a softer part
         "bass": 33,  # fingered bass
         "drums": {"kit": 0},  # standard kit
     },
