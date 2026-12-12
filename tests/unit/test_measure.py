@@ -7,15 +7,16 @@ import pytest
 import measure
 import tools
 
-try:
-    tools.require("ffmpeg")
-except tools.MissingTool as missing:
-    pytest.skip(str(missing), allow_module_level=True)
-
 RATE = 48000
 MUSIC = measure.load_targets()["categories"]["music"]
 # A 1 kHz mono sine of amplitude a measures 20*log10(a) - 3 LUFS.
 ON_TARGET = 10 ** ((MUSIC["loudness_lufs"] + 3.01) / 20)
+MINUS_3_DB = 10 ** (-3 / 20)
+
+
+@pytest.fixture(autouse=True)
+def ffmpeg():
+    tools.require("ffmpeg")  # a missing tool fails every test, with its name and install line
 
 
 def sine(amplitude, seconds, freq=1000):
@@ -56,8 +57,9 @@ def test_reports_every_measure(tmp_path, capsys):
     "samples, failures",
     [
         pytest.param(sine(ON_TARGET, 2), [], id="clean loop"),
-        # Shorter than the 400 ms block of ebur128, still measured.
-        pytest.param(sine(ON_TARGET * math.sqrt(2), 0.2), [], id="short sound"),
+        # Under the 400 ms block of ebur128: far louder than the target, but not checked.
+        pytest.param(sine(MINUS_3_DB, 0.1), [], id="short sound"),
+        pytest.param(sine(2.0, 0.1), ["true peak"], id="short clipped sound"),
         # A bright loop has large steps between neighbours: not a click.
         pytest.param(sine(ON_TARGET * 0.7, 2, freq=8000), [], id="bright loop"),
         pytest.param(sine(2.0, 2), ["true peak", "loudness"], id="clipped sine"),
@@ -76,4 +78,6 @@ def test_exit_code_and_failures(tmp_path, capsys, samples, failures):
     lines = capsys.readouterr().out.splitlines()
     failed = [line.removeprefix("FAIL ").split(":")[0] for line in lines if line.startswith("FAIL ")]
     assert failed == failures
+    not_measured = "integrated loudness: n/a (shorter than 0.4 s)" in lines
+    assert not_measured == (len(samples) < 0.4 * RATE)
     assert code == (1 if failures else 0)
