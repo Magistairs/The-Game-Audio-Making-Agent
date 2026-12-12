@@ -26,8 +26,9 @@ description: Use when the user sets up the audio tools of a game project, asks w
    | `soundfont` | the instruments of the music; it needs a licence entry in the project |
 
 3. A SoundFont that is installed but has no licence entry is listed with the command that
-   records it. Ask the user where it comes from and under which licence: never guess. For
-   the Debian package `fluid-soundfont-gm`, `FluidR3_GM.sf2` is MIT, by Frank Wen. Run the
+   records it, and no install line. Ask the user where it comes from, under which licence
+   and which attribution (credit) it asks for: never guess. For the Debian package
+   `fluid-soundfont-gm`, `FluidR3_GM.sf2` is MIT and its attribution is Frank Wen. Run the
    command only when the user agrees.
 
 Never install a tool or download a SoundFont: the user does it, then asks to check again.
