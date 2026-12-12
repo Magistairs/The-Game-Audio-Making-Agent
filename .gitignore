@@ -1,4 +1,4 @@
-.gma/state/
+.tgma/state/
 node_modules/
 __pycache__/
 .pytest_cache/
