@@ -3,6 +3,9 @@ import sys
 from pathlib import Path
 
 import mido
+import pytest
+
+import score
 
 ROOT = Path(__file__).resolve().parents[2]
 EXAMPLE = ROOT / "examples" / "night_walk.py"
@@ -38,6 +41,42 @@ def test_one_track_per_instrument_with_its_program_and_notes(tmp_path):
     assert [sum(m.type == "note_on" for m in t) for t in tracks] == [6, 4]
     # Both tracks last the whole form, rests included: 3 sections of 4 beats.
     assert [sum(m.time for m in t) for t in tracks] == [12 * 480, 12 * 480]
+
+
+def drum_song(pattern, **instruments):
+    return {
+        "tempo": 120,
+        "key": "Am",
+        "instruments": {"drums": {"kit": 8}, **instruments},
+        "sections": {"a": {"drums": pattern}},
+        "form": ["a"],
+    }
+
+
+def test_drum_kit_is_on_channel_10_with_its_program_and_percussion_numbers():
+    pattern = [(("kick", "hihat"), 1), ("snare", 1), ("C2", 2)]
+    # 15 melodic instruments still fit beside the drum kit.
+    midi = score.render(drum_song(pattern, **{f"i{n}": n for n in range(15)}))
+    drums, *others = midi.tracks
+
+    assert [(m.channel, m.program) for m in drums if m.type == "program_change"] == [(9, 8)]
+    assert [(m.channel, m.note) for m in drums if m.type == "note_on"] == [
+        (9, 36), (9, 42), (9, 38), (9, 36),
+    ]
+    channels = [m.channel for t in others for m in t if m.type == "program_change"]
+    assert channels == [c for c in range(16) if c != 9]
+    # The tempo stays on the first track even when the drum kit is on it.
+    assert any(m.type == "set_tempo" for m in drums)
+
+
+def test_unknown_drum_name_fails_with_a_clear_error():
+    with pytest.raises(ValueError, match="unknown drum sound 'kik'.*kick"):
+        score.render(drum_song([("kik", 1)]))
+
+
+def test_a_song_has_at_most_one_drum_kit():
+    with pytest.raises(ValueError, match="one drum kit"):
+        score.render(drum_song([("kick", 1)], more_drums={"kit": 0}))
 
 
 def test_example_song_renders_to_identical_bytes(tmp_path):

@@ -9,8 +9,26 @@ import mido
 
 TICKS_PER_BEAT = 480
 VELOCITY = 80
-# Channel 10 (index 9) is percussion in General MIDI: instruments skip it.
-CHANNELS = [channel for channel in range(16) if channel != 9]
+# Channel 10 (index 9) is percussion in General MIDI: only the drum kit uses it.
+DRUM_CHANNEL = 9
+CHANNELS = [channel for channel in range(16) if channel != DRUM_CHANNEL]
+# General MIDI percussion numbers. Keep docs/score-format.md in step.
+DRUMS = {
+    "kick": 36,
+    "rimshot": 37,
+    "snare": 38,
+    "clap": 39,
+    "hihat": 42,
+    "pedal_hihat": 44,
+    "open_hihat": 46,
+    "low_tom": 45,
+    "mid_tom": 47,
+    "high_tom": 50,
+    "crash": 49,
+    "ride": 51,
+    "tambourine": 54,
+    "cowbell": 56,
+}
 SEMITONES = {"C": 0, "D": 2, "E": 4, "F": 5, "G": 7, "A": 9, "B": 11}
 ACCIDENTALS = {"": 0, "#": 1, "b": -1}
 
@@ -22,6 +40,17 @@ def note_number(name):
         raise ValueError(f"bad note name {name!r}")
     letter, accidental, octave = match.groups()
     return (int(octave) + 1) * 12 + SEMITONES[letter] + ACCIDENTALS[accidental]
+
+
+def drum_number(name):
+    """MIDI number of a percussion sound, named as in DRUMS or by its note name."""
+    if name in DRUMS:
+        return DRUMS[name]
+    try:
+        return note_number(name)
+    except ValueError:
+        known = ", ".join(DRUMS)
+        raise ValueError(f"unknown drum sound {name!r}: use a note name or {known}") from None
 
 
 def exact(beats):
@@ -51,17 +80,26 @@ def render(song, tempo_factor=1.0):
     if not tempo_factor > 0:
         raise ValueError("the tempo factor must be positive")
     instruments = song["instruments"]
-    if len(instruments) > len(CHANNELS):
-        raise ValueError(f"at most {len(CHANNELS)} instruments")
+    # A drum kit is declared as {"kit": program}, a melodic instrument as its program.
+    kits = [name for name, program in instruments.items() if isinstance(program, dict)]
+    if len(kits) > 1:
+        raise ValueError(f"at most one drum kit, got {kits}")
+    if len(instruments) - len(kits) > len(CHANNELS):
+        raise ValueError(f"at most {len(CHANNELS)} instruments besides the drum kit")
     lengths = section_lengths(song)
     tempo = mido.MetaMessage("set_tempo", tempo=mido.bpm2tempo(song["tempo"] * tempo_factor))
     key = mido.MetaMessage("key_signature", key=song["key"])
     key.bytes()  # mido rejects an unknown key only here: fail before writing a file.
 
     midi = mido.MidiFile(ticks_per_beat=TICKS_PER_BEAT)
-    for channel, (instrument, program) in zip(CHANNELS, instruments.items()):
+    melodic_channels = iter(CHANNELS)
+    for instrument, program in instruments.items():
+        if instrument in kits:
+            channel, program, number = DRUM_CHANNEL, program["kit"], drum_number
+        else:
+            channel, number = next(melodic_channels), note_number
         track = midi.add_track(instrument)
-        if channel == 0:
+        if len(midi.tracks) == 1:
             track.extend([tempo, key])
         track.append(mido.Message("program_change", channel=channel, program=program))
         last_tick = 0
@@ -83,7 +121,7 @@ def render(song, tempo_factor=1.0):
                 end = start + exact(beats)
                 if pitch is not None:
                     names = [pitch] if isinstance(pitch, str) else pitch
-                    notes = [note_number(n) for n in names]
+                    notes = [number(n) for n in names]
                     for note in notes:
                         add("note_on", start, note)
                     for note in notes:

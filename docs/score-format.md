@@ -19,7 +19,7 @@ All five are required.
 |---|---|
 | `tempo` | beats per minute |
 | `key` | key signature: `"C"`, `"F#"`, `"Bb"`, and with `m` for minor: `"Am"`, `"C#m"` |
-| `instruments` | `{name: General MIDI program}`, at most 15 entries. Programs are numbered from 0 (0 is the acoustic grand piano) |
+| `instruments` | `{name: General MIDI program}`, at most 15 entries, plus at most one [drum kit](#drums). Programs are numbered from 0 (0 is the acoustic grand piano) |
 | `sections` | `{section name: {instrument name: pattern}}` |
 | `form` | the section names in playing order; a name may repeat |
 
@@ -40,6 +40,30 @@ A pattern is a list of `(pitch, beats)` pairs, played one after the other.
 The patterns of a section must all have the same length, which is the length of the section.
 An instrument without a pattern in a section is silent during it.
 
+## Drums
+
+An instrument declared as `{"kit": program}` instead of a number is a drum kit. The program
+selects the kit of the SoundFont: 0 is the standard kit.
+
+```python
+"instruments": {"bass": 33, "drums": {"kit": 0}},
+"sections": {"a": {"drums": [(("kick", "hihat"), 0.5), ("hihat", 0.5), ("snare", 1)]}},
+```
+
+In its patterns a pitch is one of these names, or a note name that stands for the General
+MIDI percussion number (`"C2"` is 36, the kick). Chords and rests work as for other
+instruments. An unknown name is an error.
+
+| Name | Number | Name | Number |
+|---|---|---|---|
+| `kick` | 36 | `low_tom` | 45 |
+| `rimshot` | 37 | `mid_tom` | 47 |
+| `snare` | 38 | `high_tom` | 50 |
+| `clap` | 39 | `crash` | 49 |
+| `hihat` (closed) | 42 | `ride` | 51 |
+| `pedal_hihat` | 44 | `tambourine` | 54 |
+| `open_hihat` | 46 | `cowbell` | 56 |
+
 ## Variants
 
 `--tempo-factor` multiplies the tempo without editing the song, for example a faster version
@@ -53,7 +77,7 @@ python3 scripts/score.py examples/night_walk.py -o night_walk_fast.mid --tempo-f
 
 - Type 1, 480 ticks per beat, one track per instrument, named after it and in the order of
   `instruments`. The first track also holds the tempo and the key.
-- Each instrument has its own channel. Channel 10, the General MIDI percussion channel, is
-  not used: drum kits are not supported yet.
+- Each instrument has its own channel. Channel 10 (index 9), the General MIDI percussion
+  channel, is used by the drum kit only.
 - Every note has velocity 80: levels are set at the mix.
 - The same song and options always give the same bytes.
