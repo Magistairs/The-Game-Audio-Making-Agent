@@ -61,6 +61,7 @@ def test_commands_and_outputs(monkeypatch, tmp_path, commands, measured):
     assert [c[:3] for c in stems] == [["fluidsynth", "-ni", "-F"]] * 2
     wavs = [c[3] for c in stems]
     assert len(set(wavs)) == 2 and all(w.endswith(".wav") for w in wavs)
+    assert [c[c.index("-O") + 1] for c in stems] == ["float"] * 2
     assert [c[-2] for c in stems] == [str(tmp_path / "font.sf2")] * 2
     assert [mix[i + 1] for i, a in enumerate(mix) if a == "-i"] == wavs
     graph = mix[mix.index("-filter_complex") + 1]
