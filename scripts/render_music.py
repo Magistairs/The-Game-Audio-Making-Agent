@@ -96,7 +96,7 @@ def render(project, song, soundfont, output):
     soundfont = project / soundfont
     if not soundfont.is_file():
         raise ValueError(f"{soundfont}: no such SoundFont")
-    try:  # the song is code: it can fail in any way
+    try:  # the song is trusted code (docs/score-format.md): it can fail in any way
         module = runpy.run_path(str(project / song))
         midi = score.render(module["SONG"])
         gains = dict(module.get("MIX", {}))
