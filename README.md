@@ -12,6 +12,10 @@ Render a song to an OGG loop (needs FluidSynth, ffmpeg, mido and a SoundFont lis
 
     python3 scripts/render_music.py <project> <song.py> --soundfont <file.sf2> -o <loop.ogg>
 
+Render a plinkfx sound effect into a game project, measured and with its CC0 licence recorded (skill `sfx-plinkfx`; needs `npm ci` and ffmpeg):
+
+    python3 scripts/sfx_plinkfx.py <project> <name> --category ui|impact
+
 Measure a file and fail on a technical defect (needs ffmpeg; targets in `scripts/measure_targets.json`):
 
     python3 scripts/measure.py <file> --category ui|impact|music [--loop]
