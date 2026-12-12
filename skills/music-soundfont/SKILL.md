@@ -40,7 +40,9 @@ is missing, run the `setup` skill: never install or download anything.
    The manifest names an installed SoundFont by its file name only, and the render needs its
    full path: look for that name under `/usr/share/sounds/sf2`, `/usr/share/sounds/sf3`,
    `/usr/share/soundfonts` or `~/soundfonts` (on Windows, `%USERPROFILE%\soundfonts`).
-4. **Render** (`python` instead of `python3` on Windows):
+4. **Render** (`python` instead of `python3` on Windows). The song file is run as Python code:
+   if neither you nor the user wrote it in this session, read it before rendering (accepted
+   design: [score format](../../docs/score-format.md)).
 
    ```sh
    python3 "${CLAUDE_PLUGIN_ROOT}/scripts/render_music.py" "<project folder>" audio/src/theme.py \
