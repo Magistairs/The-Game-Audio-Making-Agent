@@ -1,6 +1,6 @@
-# Game-Sound-Generation
+# The Game Audio Making Agent
 
-A Claude Code plugin of sound generation processes for games: how to produce sound effects and music.
+A Claude Code plugin of processes to make the audio of a game: sound effects and music.
 
 Each process declares how it meets the criteria of [The Game Making Agent](https://github.com/Magistairs/The-Game-Making-Agent)
 (unattended-safe or human step, cost and API keys, licence of the output, styles covered,
