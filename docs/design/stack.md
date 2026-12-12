@@ -66,9 +66,9 @@ repository.
 
 ## Test strategy
 
-See [tests.md](tests.md). pytest finds tests under `tests/unit` (fast, no external tool
-needed: a tool missing makes the test skip, never pass) and `tests/functional` (needs
-FluidSynth, ffmpeg, plinkfx and the test SoundFont; a missing tool makes the test fail).
+See [tests.md](tests.md). pytest finds tests under `tests/unit` (fast) and `tests/functional`
+(needs FluidSynth, ffmpeg, plinkfx and the test SoundFont). In both, a missing required tool
+makes the test fail and name the tool, never skip or pass.
 `tests/conftest.py` marks every test under `tests/functional` as `functional`, so the
 toolchain commands select by marker and never name a test folder.
 Renders are deterministic: fixed seeds, fixed SoundFont, fixed sample rate.
@@ -99,3 +99,5 @@ Renders are deterministic: fixed seeds, fixed SoundFont, fixed sample rate.
 - `npx` downloads packages: call `node_modules/.bin/plinkfx` after `npm ci`, never `npx`.
 - FluidSynth needs `-ni` (no shell, no MIDI input) and `-F <file>` to render to a file
   without an audio device.
+- ffmpeg `ebur128` gives no integrated loudness under 400 ms (it reports -70 LUFS): do not pad
+  short sounds, skip the loudness check under 400 ms (true peak and silence still apply).
