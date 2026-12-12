@@ -7,3 +7,7 @@ Each process declares how it meets the criteria of [The Game Making Agent](https
 how the output is verified), so that a gma project can choose it. It works without gma too.
 
 Status: started. The focus is music (a song written as code, rendered through SoundFonts, mixed by script); sound effects go through [plinkfx](https://github.com/maximilianfeix/plinkfx). See [docs/design/product.md](docs/design/product.md).
+
+Measure a file and fail on a technical defect (needs ffmpeg; targets in `scripts/measure_targets.json`):
+
+    python3 scripts/measure.py <file> --category ui|impact|music [--loop]
