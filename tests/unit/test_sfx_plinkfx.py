@@ -8,41 +8,87 @@ import measure
 import sfx_plinkfx
 import tools
 
+# A sound on the impact target, with nothing to trim.
+CLEAN = {
+    "duration": 1.0,
+    "true peak": -6.0,
+    "integrated loudness": -16.0,
+    "leading silence": 0.0,
+    "trailing silence": 0.0,
+}
 
-@pytest.mark.parametrize("measured", [0, 1])
-def test_pipeline_order_and_failed_measurement(tmp_path, monkeypatch, measured):
-    steps = []
+
+def fake_tools(monkeypatch, measured, loop=False):
+    """Fake plinkfx, ffmpeg and the measurement; return the commands that ran."""
+    commands = []
 
     def command(args, cwd, **kwargs):
-        tool = args[0]
-        steps.append(f"{tool} {args[1]}" if tool == "plinkfx" else tool)
+        commands.append(args)
         if args[1] == "show":
-            return subprocess.CompletedProcess(args, 0, stdout="{}", stderr="")
-        (Path(cwd) / (args[args.index("-o") + 1] if tool == "plinkfx" else args[-1])).write_bytes(b"audio")
+            return subprocess.CompletedProcess(args, 0, stdout=json.dumps({"loop": loop}), stderr="")
+        (Path(cwd) / (args[args.index("-o") + 1] if args[0] == "plinkfx" else args[-1])).write_bytes(b"audio")
         return subprocess.CompletedProcess(args, 0, stdout="", stderr="")
-
-    def measurement(argv):
-        assert not (tmp_path / "audio-licences.json").exists()
-        steps.append("measure " + Path(argv[0]).suffix)
-        return measured
 
     monkeypatch.setattr(tools, "require", lambda name: name)
     monkeypatch.setattr(subprocess, "run", command)
+    monkeypatch.setattr(measure, "measure", lambda path, loop, targets: (dict(measured), False))
+    return commands
+
+
+@pytest.mark.parametrize("measured", [0, 1])
+def test_pipeline_order_and_failed_measurement(tmp_path, monkeypatch, measured):
+    commands = fake_tools(monkeypatch, CLEAN)
+    checked = []
+
+    def measurement(argv):
+        assert not (tmp_path / "audio-licences.json").exists()
+        checked.append((Path(argv[0]).suffix, len(commands)))
+        return measured
+
     monkeypatch.setattr(measure, "main", measurement)
 
     code = sfx_plinkfx.main([str(tmp_path), "coin", "--category", "impact"])
 
-    rendered = ["plinkfx show", "plinkfx render", "ffmpeg", "measure .wav"]
+    assert [args[0] for args in commands] == ["plinkfx", "plinkfx", "ffmpeg", "ffmpeg"]
     outputs = sorted(path.name for path in tmp_path.rglob("*") if path.is_file())
     assert code == measured
     if measured:
-        assert steps == rendered
+        assert checked == [(".wav", 4)]
         assert outputs == []
     else:
-        assert steps == rendered + ["measure .ogg"]
+        assert checked == [(".wav", 4), (".ogg", 4)]
         assert outputs == ["audio-licences.json", "coin.ogg", "coin.wav"]
         entries = json.loads((tmp_path / "audio-licences.json").read_text())["files"]
         assert [(e["path"], e["licence"]) for e in entries] == [
             ("assets/audio/coin.ogg", "CC0-1.0"),
             ("assets/audio/coin.wav", "CC0-1.0"),
         ]
+
+
+@pytest.mark.parametrize("loop", [False, True])
+def test_gain_and_trim_before_the_ogg(tmp_path, monkeypatch, loop):
+    measured = CLEAN | {
+        "true peak": -5.4, "integrated loudness": -18.5, "leading silence": 0.2, "trailing silence": 0.3,
+    }
+    commands = fake_tools(monkeypatch, measured, loop)
+    monkeypatch.setattr(measure, "main", lambda argv: 0)
+
+    assert sfx_plinkfx.main([str(tmp_path), "coin", "--category", "impact"]) == 0
+
+    filters = [args[args.index("-af") + 1] for args in commands if "-af" in args]
+    trim = (
+        "atrim=start=0.150000:end=0.750000,asetpts=PTS-STARTPTS,"
+        "afade=t=in:d=0.01,afade=t=out:st=0.590000:d=0.01"
+    )
+    assert filters == ["volume=2.50dB"] + ([] if loop else [trim])
+    assert "libvorbis" in commands[-1]
+
+
+def test_peak_limit_blocks_the_target(tmp_path, monkeypatch, capsys):
+    commands = fake_tools(monkeypatch, CLEAN | {"true peak": -1.2, "integrated loudness": -21.3})
+
+    assert sfx_plinkfx.main([str(tmp_path), "explosion", "--category", "impact"]) == 1
+
+    assert "volume=-0.30dB" in commands[2]
+    assert "FAIL loudness" in capsys.readouterr().out
+    assert list(tmp_path.iterdir()) == []
