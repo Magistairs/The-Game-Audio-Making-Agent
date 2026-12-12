@@ -78,3 +78,5 @@ Renders are deterministic: fixed seeds, fixed SoundFont, fixed sample rate.
 - `npx` downloads packages: call `node_modules/.bin/plinkfx` after `npm ci`, never `npx`.
 - FluidSynth needs `-ni` (no shell, no MIDI input) and `-F <file>` to render to a file
   without an audio device.
+- ffmpeg `ebur128` gives no integrated loudness under 400 ms (it reports -70 LUFS): pad short
+  sounds with `apad=whole_dur=0.4` first.
