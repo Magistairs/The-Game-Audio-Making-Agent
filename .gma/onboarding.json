@@ -1,5 +1,5 @@
 {
-  "step": "tray",
+  "step": "done",
   "done": [
     "name",
     "tools",
@@ -13,7 +13,8 @@
     "workflow",
     "rules",
     "tickets",
-    "runner"
+    "runner",
+    "tray"
   ],
   "skipped": [
     "voice",
