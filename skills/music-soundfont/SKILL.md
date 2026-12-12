@@ -8,12 +8,30 @@ description: Use when the user wants music or a music loop for a game, made from
 See [sheet.md](sheet.md) for what this process costs and produces. If a tool or a SoundFont
 is missing, run the `setup` skill: never install or download anything.
 
-1. **Write the song** in the game project (for example `audio/src/theme.py`), in the format of
+1. **Choose the instruments from the requested style**, before writing the song. If no style
+   is given, ask for it. When nobody can answer (unattended run), take it from the project's
+   design documents, or else use acoustic instruments (piano, acoustic bass, strings).
+   Pick General MIDI programs that fit, numbered from 0 as in the score format:
+
+   | Style | Programs | Drum kit |
+   |---|---|---|
+   | fantasy, orchestral | 48 strings, 73 flute, 68 oboe, 60 French horn, 46 harp, 47 timpani | none |
+   | village, folk, medieval | 24 nylon guitar, 74 recorder, 110 fiddle, 32 acoustic bass | none |
+   | ambient | 89 warm pad, 95 sweep pad, 11 vibraphone, 46 harp | none |
+   | pop | 0 piano, 25 steel guitar, 33 electric bass, 48 strings | standard (0) |
+   | rock | 29 overdriven guitar, 30 distortion guitar, 34 picked bass | standard (0) |
+   | jazz | 0 piano, 66 tenor sax, 11 vibraphone, 32 acoustic bass | standard (0) |
+   | chiptune | 80 square lead, 81 saw lead, 38 synth bass | standard (0) |
+   | electronic | 81 saw lead, 90 polysynth pad, 38 synth bass | standard (0) |
+
+   Synth leads and square waves (programs 80-87) are for chiptune or electronic styles only:
+   elsewhere they sound like a retro game. Synth basses (38, 39) do too.
+2. **Write the song** in the game project (for example `audio/src/theme.py`), in the format of
    `${CLAUDE_PLUGIN_ROOT}/docs/score-format.md`. A full example is
    `${CLAUDE_PLUGIN_ROOT}/examples/night_walk.py`. Compose your own melody: a style reference
    given by the user describes a track, never copy its melody. End the song so that it leads
    back to its start, since it loops.
-2. **Choose a SoundFont** that fits the game, among those listed with `"kind": "soundfont"` in
+3. **Choose a SoundFont** that fits the game, among those listed with `"kind": "soundfont"` in
    the project's `audio-licences.json`. Without an entry the render stops: run the `setup`
    skill, which records one with the user's agreement. Never guess a licence.
    If the SoundFont's file name (or a sub-folder name) has a control character, newline
@@ -22,7 +40,7 @@ is missing, run the `setup` skill: never install or download anything.
    The manifest names an installed SoundFont by its file name only, and the render needs its
    full path: look for that name under `/usr/share/sounds/sf2`, `/usr/share/sounds/sf3`,
    `/usr/share/soundfonts` or `~/soundfonts` (on Windows, `%USERPROFILE%\soundfonts`).
-3. **Render** (`python` instead of `python3` on Windows):
+4. **Render** (`python` instead of `python3` on Windows):
 
    ```sh
    python3 "${CLAUDE_PLUGIN_ROOT}/scripts/render_music.py" "<project folder>" audio/src/theme.py \
@@ -33,12 +51,14 @@ is missing, run the `setup` skill: never install or download anything.
    the stems are mixed, the mix is set to the music loudness target and encoded, then checked
    with `scripts/measure.py --category music --loop`.
 
-4. **Balance** with a `MIX` dictionary in the song file, the gain of an instrument in dB (0
+5. **Balance** with a `MIX` dictionary in the song file, the gain of an instrument in dB (0
    when absent): `MIX = {"drums": -3, "lead": 2}`.
-5. **Fix a failed check** (exit 1: nothing is written or recorded):
+6. **Fix a failed check** (exit 1: nothing is written or recorded):
    - `true peak`: lower the gain of the loudest instrument, often the drums;
    - `leading silence` or `trailing silence`: start and end the song with notes, not rests;
    - `loop seam`: make the last bar lead into the first.
-6. **Hand over** the file for the user to listen to. You cannot hear it: never say it sounds
+7. **Hand over** the file for the user to listen to. You cannot hear it: never say it sounds
    good. Report the measured values and what they should listen for, such as the loop point
-   and the balance of the instruments.
+   and the balance of the instruments. With the render, report the chosen instruments (General
+   MIDI name and program, drum kit) and the style they come from, so that the user can ask for
+   others.
