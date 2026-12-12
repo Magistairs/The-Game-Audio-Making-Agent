@@ -1,5 +1,5 @@
 {
-  "step": "plugins",
+  "step": "rules",
   "done": [
     "name",
     "tools",
@@ -8,10 +8,13 @@
     "definition",
     "market",
     "tech",
-    "tests"
+    "tests",
+    "plugins",
+    "workflow"
   ],
   "skipped": [
-    "voice"
+    "voice",
+    "byok-tools"
   ],
   "topics": {
     "pitch": "decided",
