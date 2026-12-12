@@ -23,6 +23,9 @@ and puzzle. No recordings, no realistic foley, no voice, no music tracks.
 
 ## Output check
 
-`scripts/measure.py` on the WAV and the OGG (true peak, loudness of the `ui` or `impact`
-target from 400 ms up, leading and trailing silence, loop seam for loop sounds). A sound that
-fails is not added to the project: some catalogue sounds miss these targets.
+The render is first corrected: a gain towards the loudness target of the `ui` or `impact`
+category, held under the true peak limit, and (except for loops) a cut of the silence beyond
+the limit with a short fade. Then `scripts/measure.py` runs on the WAV and the OGG (true
+peak, loudness from 400 ms up, leading and trailing silence, loop seam for loop sounds). A
+sound that still fails is not added to the project: a peaky sound may not reach its loudness
+target.
