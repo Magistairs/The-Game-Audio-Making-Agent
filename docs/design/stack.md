@@ -88,5 +88,7 @@ Renders are deterministic: fixed seeds, fixed SoundFont, fixed sample rate.
   tails: some catalogue sounds fail the loudness or silence targets of `measure.py`.
 - FluidSynth needs `-ni` (no shell, no MIDI input) and `-F <file>` to render to a file
   without an audio device.
+- A loop cut at the end of the song loses what still rings there and clicks: render past the
+  end (a later `end_of_track`) and mix that tail back onto the start.
 - ffmpeg `ebur128` gives no integrated loudness under 400 ms (it reports -70 LUFS): do not pad
   short sounds, skip the loudness check under 400 ms (true peak and silence still apply).
