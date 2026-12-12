@@ -48,3 +48,23 @@ def test_lists_every_item_and_fails_with_install_lines_when_one_is_missing(monke
     out = capsys.readouterr().out
     assert "cannot be read" in out
     assert "plinkfx: ok" in out
+
+
+def test_skips_a_soundfont_whose_name_is_unsafe_in_a_shell_command(monkeypatch, tmp_path, capsys):
+    fonts, game = tmp_path / "fonts", tmp_path / "game"
+    for folder in (fonts, game):
+        folder.mkdir()
+    for name in ("$(touch x).sf2", "a\nsoundfont: ok.sf2", "plain.sf2"):
+        (fonts / name).touch()
+    monkeypatch.setattr(setup_check, "SOUNDFONT_DIRS", [fonts])
+
+    setup_check.main([str(game)])
+    lines = capsys.readouterr().out.splitlines()
+
+    skipped = [line for line in lines if line.startswith(f"skipped a SoundFont in {fonts} because of its name, rename it")]
+    assert len(skipped) == 2
+    assert not any("$(" in line or line.startswith("soundfont: ok") for line in lines)
+    assert [line for line in lines if "installed, without a licence entry" in line] == [
+        f"  installed, without a licence entry: {fonts / 'plain.sf2'}"
+    ]
+    assert any("record one" in line for line in lines)
