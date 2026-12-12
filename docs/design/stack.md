@@ -41,6 +41,7 @@ Installed on the machine by the human (never by an agent):
 - **Windows:** `winget install Python.Python.3.13 Gyan.FFmpeg FluidSynth.FluidSynth`, then
   `python -m pip install mido pytest`. Package IDs: unverified.
 - Node.js (for `npm ci` and plinkfx).
+- SoundFont recommended to users: MuseScore_General (MIT, parts PD or CC0; one-line install on Debian/Ubuntu); FluidR3 GM stays the test SoundFont.
 
 A fresh worktree runs `npm ci`; the Python packages and the tools are system-wide.
 
