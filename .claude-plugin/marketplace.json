@@ -1,0 +1,14 @@
+{
+  "name": "the-game-audio-making-agent",
+  "description": "Marketplace of The Game Audio Making Agent plugin.",
+  "owner": {
+    "name": "Magistairs"
+  },
+  "plugins": [
+    {
+      "name": "the-game-audio-making-agent",
+      "source": "./",
+      "description": "Processes that make a game's audio: sound effects and music."
+    }
+  ]
+}
