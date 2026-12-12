@@ -9,7 +9,6 @@ def test_lists_every_item_and_fails_with_install_lines_when_one_is_missing(monke
         folder.mkdir()
     for tool in (path / "fluidsynth", path / "ffmpeg", plinkfx / "plinkfx"):
         tool.touch(mode=0o755)
-    (fonts / "gm.sf2").touch()
     monkeypatch.setenv("PATH", str(path))
     monkeypatch.setattr(tools.sys, "platform", "linux")
     monkeypatch.setattr(tools, "PLINKFX_DIR", plinkfx)
@@ -17,12 +16,21 @@ def test_lists_every_item_and_fails_with_install_lines_when_one_is_missing(monke
     monkeypatch.setattr(setup_check.importlib.util, "find_spec", lambda name: object())
     items = ("fluidsynth", "ffmpeg", "plinkfx", "mido", "soundfont")
 
-    # A SoundFont without a licence entry does not count.
+    # No SoundFont installed: the install lines, no record command.
     assert setup_check.main([str(game)]) == 1
     out = capsys.readouterr().out
     assert "soundfont: missing" in out
     assert all(line in out for line in tools.INSTALL_LINES["soundfont"])
+    assert "record one" not in out
+
+    # A SoundFont without a licence entry does not count: the record command, no install lines.
+    (fonts / "gm.sf2").touch()
+    assert setup_check.main([str(game)]) == 1
+    out = capsys.readouterr().out
+    assert "soundfont: missing" in out
+    assert not any(line in out for line in tools.INSTALL_LINES["soundfont"])
     assert str(fonts / "gm.sf2") in out
+    assert '--attribution "<credit, or empty>"' in out
 
     licences.add(game, fonts / "gm.sf2", "soundfont", "test", "MIT")
     assert setup_check.main([str(game)]) == 0
