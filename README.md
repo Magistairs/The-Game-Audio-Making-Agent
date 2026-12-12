@@ -19,3 +19,5 @@ Render a plinkfx sound effect into a game project, measured and with its CC0 lic
 Measure a file and fail on a technical defect (needs ffmpeg; targets in `scripts/measure_targets.json`):
 
     python3 scripts/measure.py <file> --category ui|impact|music [--loop]
+
+Made with [The Game Making Agent](https://github.com/Magistairs/The-Game-Making-Agent).
