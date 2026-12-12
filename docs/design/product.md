@@ -85,7 +85,7 @@ Planned processes (final scope):
 
 | Kind | Process | Run mode |
 |---|---|---|
-| SFX | Synthesis through plinkfx (an existing plugin, see [market.md](market.md)): this process adds the sheet and the licence manifest | unattended |
+| SFX | Synthesis through plinkfx (an existing plugin, see [market.md](market.md)): this process adds the sheet, a gain and silence correction, and the licence manifest | unattended |
 | SFX | Processing of recordings or free packs (trim, normalise, variations) | unattended once files exist |
 | SFX | BYOK generation | human step |
 | Music | Song as code → MIDI → one stem per instrument through soundfonts → scripted mix and export | unattended once tools and soundfonts are installed |
