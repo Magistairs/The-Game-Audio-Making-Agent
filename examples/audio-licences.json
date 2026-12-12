@@ -1,0 +1,21 @@
+{
+  "files": [
+    {
+      "path": "MuseScore_General_Full.sf2",
+      "kind": "soundfont",
+      "source": "Debian package musescore-general-soundfont-lossless",
+      "licence": "MIT (parts PD or CC0)",
+      "attribution": "S. Christian Collins; Fluid (R3) by Frank Wen; VSCO 2 CE strings by Sam Gossner et al."
+    },
+    {
+      "path": "fantasy.ogg",
+      "kind": "music",
+      "source": "fantasy.py",
+      "licence": "MIT (parts PD or CC0)",
+      "attribution": "S. Christian Collins; Fluid (R3) by Frank Wen; VSCO 2 CE strings by Sam Gossner et al.",
+      "soundfonts": [
+        "MuseScore_General_Full.sf2"
+      ]
+    }
+  ]
+}
