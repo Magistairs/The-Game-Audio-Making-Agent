@@ -19,7 +19,8 @@ project; it must not copy an existing one.
 ## Styles covered
 
 Loops of instrumental music that General MIDI instruments and a drum kit can play: chiptune
-(with a fitting SoundFont), orchestral, pop, ambient. The quality is that of the SoundFont.
+and electronic (with a fitting SoundFont), orchestral, folk, pop, rock, jazz, ambient. The
+quality is that of the SoundFont.
 No voice, no effects beyond the SoundFont and FluidSynth's defaults, no adaptive layers.
 
 ## Output check
