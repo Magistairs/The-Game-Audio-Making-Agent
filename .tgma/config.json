@@ -105,5 +105,8 @@
   "routing": {
     "mode": "volume"
   },
-  "isolation": "this-machine"
+  "isolation": "this-machine",
+  "sensitivePaths": [
+    ".claude-plugin/**"
+  ]
 }
