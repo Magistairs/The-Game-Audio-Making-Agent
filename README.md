@@ -12,6 +12,8 @@ Render a song to an OGG loop (needs FluidSynth, ffmpeg, mido and a SoundFont lis
 
     python3 scripts/render_music.py <project> <song.py> --soundfont <file.sf2> -o <loop.ogg>
 
+Listen to an example: [fantasy.ogg](https://github.com/Magistairs/The-Game-Audio-Making-Agent/raw/main/examples/fantasy.ogg), a fantasy loop written as [examples/fantasy.py](examples/fantasy.py) and rendered through the MuseScore_General SoundFont ([licences](examples/audio-licences.json)).
+
 Render a plinkfx sound effect into a game project, measured and with its CC0 licence recorded (skill `sfx-plinkfx`; needs `npm ci` and ffmpeg):
 
     python3 scripts/sfx_plinkfx.py <project> <name> --category ui|impact
