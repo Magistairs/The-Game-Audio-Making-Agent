@@ -1,0 +1,55 @@
+import subprocess
+import sys
+from pathlib import Path
+
+import mido
+
+ROOT = Path(__file__).resolve().parents[2]
+EXAMPLE = ROOT / "examples" / "night_walk.py"
+
+SONG = """
+SONG = {
+    "tempo": 120,
+    "key": "Am",
+    "instruments": {"lead": 73, "bass": 33},
+    "sections": {
+        "a": {"lead": [("A4", 1), (None, 1), (("C5", "E5"), 2)], "bass": [("A2", 4)]},
+        "b": {"bass": [("E2", 2), ("E2", 2)]},
+    },
+    "form": ["a", "b", "a"],
+}
+"""
+
+
+def render(song, out, *options):
+    script = ROOT / "scripts" / "score.py"
+    subprocess.run([sys.executable, script, song, "-o", out, *options], check=True)
+    return out.read_bytes()
+
+
+def test_one_track_per_instrument_with_its_program_and_notes(tmp_path):
+    song = tmp_path / "song.py"
+    song.write_text(SONG)
+    render(song, tmp_path / "out.mid")
+    tracks = mido.MidiFile(tmp_path / "out.mid").tracks
+
+    assert [track.name for track in tracks] == ["lead", "bass"]
+    assert [[m.program for m in t if m.type == "program_change"] for t in tracks] == [[73], [33]]
+    assert [sum(m.type == "note_on" for m in t) for t in tracks] == [6, 4]
+    # Both tracks last the whole form, rests included: 3 sections of 4 beats.
+    assert [sum(m.time for m in t) for t in tracks] == [12 * 480, 12 * 480]
+
+
+def test_example_song_renders_to_identical_bytes(tmp_path):
+    first = render(EXAMPLE, tmp_path / "first.mid")
+    assert render(EXAMPLE, tmp_path / "second.mid") == first
+
+
+def test_tempo_factor_changes_the_tempo_without_editing_the_song(tmp_path):
+    song = tmp_path / "song.py"
+    song.write_text(SONG)
+    render(song, tmp_path / "fast.mid", "--tempo-factor", "1.25")
+    messages = [m for t in mido.MidiFile(tmp_path / "fast.mid").tracks for m in t]
+
+    assert [mido.tempo2bpm(m.tempo) for m in messages if m.type == "set_tempo"] == [150]
+    assert song.read_text() == SONG
