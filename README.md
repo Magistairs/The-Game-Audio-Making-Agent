@@ -8,6 +8,10 @@ how the output is verified), so that a gma project can choose it. It works witho
 
 Status: started. The focus is music (a song written as code, rendered through SoundFonts, mixed by script); sound effects go through [plinkfx](https://github.com/maximilianfeix/plinkfx). See [docs/design/product.md](docs/design/product.md).
 
+Render a plinkfx sound effect into a game project, measured and with its CC0 licence recorded (skill `sfx-plinkfx`; needs `npm ci` and ffmpeg):
+
+    python3 scripts/sfx_plinkfx.py <project> <name> --category ui|impact
+
 Measure a file and fail on a technical defect (needs ffmpeg; targets in `scripts/measure_targets.json`):
 
     python3 scripts/measure.py <file> --category ui|impact|music [--loop]

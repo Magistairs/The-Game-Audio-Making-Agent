@@ -78,6 +78,10 @@ Renders are deterministic: fixed seeds, fixed SoundFont, fixed sample rate.
 - On Windows, `shutil.which` searches the current directory first, even with `path=`: find
   tools through `scripts/tools.py`, which only looks in explicit absolute folders.
 - `npx` downloads packages: call `node_modules/.bin/plinkfx` after `npm ci`, never `npx`.
+- `plinkfx render` writes WAV only (`export` writes whole categories): encode the OGG of one
+  sound with ffmpeg.
+- plinkfx levels its sounds on its own momentary loudness targets and keeps quiet reverb
+  tails: some catalogue sounds fail the loudness or silence targets of `measure.py`.
 - FluidSynth needs `-ni` (no shell, no MIDI input) and `-F <file>` to render to a file
   without an audio device.
 - ffmpeg `ebur128` gives no integrated loudness under 400 ms (it reports -70 LUFS): do not pad
