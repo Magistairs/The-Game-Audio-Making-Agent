@@ -40,9 +40,12 @@ Installed on the machine by the human (never by an agent):
   The last package is the FluidR3 GM SoundFont (MIT), used by the tests.
 - **Windows:** `winget install Python.Python.3.13 Gyan.FFmpeg FluidSynth.FluidSynth`, then
   `python -m pip install mido pytest`. Package IDs: unverified.
-- Node.js (for `npm ci` and plinkfx).
+- Node.js (for plinkfx).
 
-A fresh worktree runs `npm ci`; the Python packages and the tools are system-wide.
+The Python packages and the tools are system-wide. plinkfx is pinned by `package-lock.json`:
+Claude Code installs a marketplace plugin's npm dependencies into its folder at install, update
+and session start (with `--ignore-scripts`), so only a development checkout or a fresh worktree
+runs `npm ci`. No skill or script installs anything itself (#24, refused in PR #32).
 
 Distribution: `.claude-plugin/marketplace.json` and `plugin.json` in this repository
 (`claude-plugin`); the skills are also listed on skills.sh (`other` in `distribution`), which reads them from the
@@ -54,7 +57,8 @@ See [tests.md](tests.md). pytest finds tests under `tests/unit` (fast) and `test
 (needs FluidSynth, ffmpeg, plinkfx and the test SoundFont). In both, a missing required tool
 makes the test fail and name the tool, never skip or pass.
 `tests/conftest.py` marks every test under `tests/functional` as `functional`, so the
-toolchain commands select by marker and never name a test folder.
+toolchain commands select by marker and never name a test folder (it would become read-only
+for the implementer).
 Renders are deterministic: fixed seeds, fixed SoundFont, fixed sample rate.
 
 ## Rules for the implementer
@@ -68,11 +72,11 @@ Renders are deterministic: fixed seeds, fixed SoundFont, fixed sample rate.
   licence in the licence manifest.
 - Every process script records each file it produces with `licences.add`, and the SoundFonts it
   used ([licence-manifest.md](../licence-manifest.md)).
+- A fact or pitfall about one process goes in its `skills/<process>/SKILL.md`, not here: this
+  file is sensitive, so every edit waits for the human, and parallel process PRs conflict on it.
 
 ## Known pitfalls
 
-- A test folder named in a toolchain command becomes read-only for the implementer: select
-  tests with a pytest marker instead.
 - Debian's Python refuses `pip install` outside a virtual environment (PEP 668): install
   mido and pytest with apt on Linux.
 - On Windows, `shutil.which` searches the current directory first, even with `path=`: find
