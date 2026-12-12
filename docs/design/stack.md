@@ -66,6 +66,8 @@ Renders are deterministic: fixed seeds, fixed SoundFont, fixed sample rate.
 - Generated audio (WAV, OGG) in tests goes to a temporary folder, never into the repository.
 - SoundFonts are never committed: they are installed by the human and listed with their
   licence in the licence manifest.
+- Every process script records each file it produces with `licences.add`, and the SoundFonts it
+  used ([licence-manifest.md](../licence-manifest.md)).
 
 ## Known pitfalls
 
