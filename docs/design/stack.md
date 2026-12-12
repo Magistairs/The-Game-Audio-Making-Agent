@@ -41,6 +41,7 @@ Installed on the machine by the human (never by an agent):
 - **Windows:** `winget install Python.Python.3.13 Gyan.FFmpeg FluidSynth.FluidSynth`, then
   `python -m pip install mido pytest`. Package IDs: unverified.
 - Node.js (for plinkfx).
+- SoundFont recommended to users: MuseScore_General (MIT, parts PD or CC0; one-line install on Debian/Ubuntu); FluidR3 GM stays the test SoundFont.
 
 The Python packages and the tools are system-wide. plinkfx is pinned by `package-lock.json`:
 Claude Code installs a marketplace plugin's npm dependencies into its folder at install, update
