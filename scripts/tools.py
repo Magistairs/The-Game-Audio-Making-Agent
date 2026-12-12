@@ -15,9 +15,9 @@ INSTALL_LINES = {
     "plinkfx": (f'npm ci --prefix "{PLUGIN_ROOT}"',) * 2,
     "mido": ("sudo apt install python3-mido", "python -m pip install mido"),
     "soundfont": (
-        "sudo apt install fluid-soundfont-gm",
-        "download a .sf2 or .sf3 SoundFont into %USERPROFILE%\\soundfonts "
-        "(see https://github.com/FluidSynth/fluidsynth/wiki/SoundFont)",
+        "sudo apt install musescore-general-soundfont-lossless",
+        "download MuseScore_General into %USERPROFILE%\\soundfonts from "
+        "https://musescore.org/en/handbook/3/soundfonts-and-sfz-files",
     ),
 }
 

@@ -50,6 +50,22 @@ def test_lists_every_item_and_fails_with_install_lines_when_one_is_missing(monke
     assert "plinkfx: ok" in out
 
 
+def test_lists_a_soundfont_once_when_a_symlink_points_to_it(monkeypatch, tmp_path, capsys):
+    fonts, game = tmp_path / "fonts", tmp_path / "game"
+    for folder in (fonts, game):
+        folder.mkdir()
+    (fonts / "gm.sf2").touch()
+    (fonts / "default-GM.sf2").symlink_to(fonts / "gm.sf2")
+    monkeypatch.setattr(setup_check, "SOUNDFONT_DIRS", [fonts])
+
+    setup_check.main([str(game)])
+    lines = capsys.readouterr().out.splitlines()
+
+    assert [line for line in lines if "installed, without a licence entry" in line] == [
+        f"  installed, without a licence entry: {fonts / 'gm.sf2'}"
+    ]
+
+
 def test_skips_a_soundfont_whose_name_is_unsafe_in_a_shell_command(monkeypatch, tmp_path, capsys):
     fonts, game = tmp_path / "fonts", tmp_path / "game"
     for folder in (fonts, game):
