@@ -99,7 +99,7 @@ def render(project, song, soundfont, output):
     path = project / song
     if not path.exists():
         raise ValueError(f"{path}: no such song file (relative paths start at the project folder)")
-    try:  # the song is code: it can fail in any way
+    try:  # the song is trusted code (docs/score-format.md): it can fail in any way
         module = runpy.run_path(str(path))
         midi = score.render(module["SONG"])
         gains = dict(module.get("MIX", {}))
