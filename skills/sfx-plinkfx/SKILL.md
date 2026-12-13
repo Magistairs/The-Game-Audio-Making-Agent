@@ -43,4 +43,6 @@ if the script reports one missing, give the user the install line it prints and 
    plinkfx recipe, change the targets or process the audio further to make it pass. Exit code
    2 means the sound could not be made: report the message.
 
-4. Ask the user to listen to the files. You cannot hear them: never say a sound is good.
+4. Ask the user to listen to the files, as clickable `file://` links of their absolute paths;
+   in an interactive session, offer to play them (`ffplay -nodisp -autoexit <file>`). You
+   cannot hear them: never say a sound is good.
