@@ -111,11 +111,42 @@ def test_example_song_renders_to_identical_bytes(tmp_path):
     assert render(EXAMPLE, tmp_path / "second.mid") == first
 
 
-def test_tempo_factor_changes_the_tempo_without_editing_the_song(tmp_path):
+def test_tempo_factor_and_transpose_combine_without_editing_the_song(tmp_path):
     song = tmp_path / "song.py"
     song.write_text(SONG)
-    render(song, tmp_path / "fast.mid", "--tempo-factor", "1.25")
+    render(song, tmp_path / "fast.mid", "--tempo-factor", "1.25", "--transpose", "2")
     messages = [m for t in mido.MidiFile(tmp_path / "fast.mid").tracks for m in t]
 
     assert [mido.tempo2bpm(m.tempo) for m in messages if m.type == "set_tempo"] == [150]
+    assert [m.note for m in messages if m.type == "note_on"][:3] == [71, 74, 78]
     assert song.read_text() == SONG
+
+
+def test_transpose_shifts_pitched_notes_and_leaves_the_drums(tmp_path):
+    song = tmp_path / "song.py"
+    drums = drum_song([("kick", 2), ("snare", 2)], lead=73)
+    drums["sections"]["a"]["lead"] = [("A4", 1), (("C5", "E5"), 3)]
+    song.write_text(f"SONG = {drums!r}")
+    plain = render(song, tmp_path / "plain.mid")
+    assert render(song, tmp_path / "zero.mid", "--transpose", "0") == plain
+    render(song, tmp_path / "down.mid", "--transpose", "-3")
+    tracks = mido.MidiFile(tmp_path / "down.mid").tracks
+
+    assert [[m.note for m in t if m.type == "note_on"] for t in tracks] == [[36, 38], [66, 69, 73]]
+    assert [[m.note for m in t if m.type == "note_off"] for t in tracks] == [[36, 38], [66, 69, 73]]
+
+
+@pytest.mark.parametrize("semitones", ["59", "-70"])
+def test_a_note_transposed_out_of_midi_range_names_the_instrument_and_writes_nothing(
+    tmp_path, semitones
+):
+    song = tmp_path / "song.py"
+    song.write_text(SONG)
+    script = ROOT / "scripts" / "score.py"
+    command = [sys.executable, script, song, "-o", tmp_path / "out.mid", "--transpose", semitones]
+    result = subprocess.run(command, capture_output=True, text=True)
+
+    assert result.returncode != 0
+    assert "instrument 'lead'" in result.stderr
+    assert "0..127" in result.stderr
+    assert not (tmp_path / "out.mid").exists()

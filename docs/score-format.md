@@ -95,11 +95,22 @@ MIX = {"drums": -3, "lead": 2}
 
 ## Variants
 
-`--tempo-factor` multiplies the tempo without editing the song, for example a faster version
-for low health:
+Two options of `scripts/score.py` make a variant without editing the song. They may be
+combined.
+
+`--tempo-factor` multiplies the tempo, for example a faster version for low health. It changes
+the length of the loop, so the variant is its own loop, not a layer:
 
 ```sh
 python3 scripts/score.py examples/night_walk.py -o night_walk_fast.mid --tempo-factor 1.25
+```
+
+`--transpose` shifts every pitched note by a whole number of semitones, negative to go down.
+The drum kit is unchanged, and so is the key written in the MIDI file. A note pushed outside
+the MIDI range 0..127 is an error that names the instrument, and no file is written.
+
+```sh
+python3 scripts/score.py examples/night_walk.py -o night_walk_low.mid --transpose -3
 ```
 
 ## The MIDI file
