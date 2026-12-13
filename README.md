@@ -157,7 +157,7 @@ python3 scripts/licences.py check <project>
 
 ## Licences
 
-The plugin's code is under the [MIT licence](LICENSE).
+The plugin is source-available: you may use and modify it, not redistribute it. See the [licence](LICENSE).
 
 The licence of the audio you make depends on the process: plinkfx sounds are CC0, and music
 takes the licence of the SoundFont it was rendered with. Some SoundFonts restrict the use of
