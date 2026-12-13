@@ -71,21 +71,16 @@ winget install Python.Python.3.13 Gyan.FFmpeg FluidSynth.FluidSynth
 python -m pip install mido
 ```
 
-Then download the MuseScore_General SoundFont (MIT licence) from the official release:
-[MuseScore_General.sf2](https://github.com/musescore/MuseScore_General/releases/download/v1.0/MuseScore_General.sf2)
+Then download the MuseScore_General SoundFont (MIT, parts PD or CC0) from the official
+MuseScore archive:
+[MuseScore_General.sf2](https://ftp.osuosl.org/pub/musescore/soundfont/MuseScore_General/MuseScore_General.sf2)
 into `%USERPROFILE%\soundfonts`.
 
 **Both platforms: install plinkfx (required for sound effects)**
 
-```sh
-# Linux/macOS
-npm ci --prefix ~/.claude/plugins/the-game-audio-making-agent
-
-# Windows (PowerShell)
-npm ci --prefix "$env:USERPROFILE\.claude\plugins\the-game-audio-making-agent"
-```
-
-The plugin never installs anything by itself; these are the commands to run.
+Ask Claude to **"Set up the audio tools"** — the `setup` skill checks everything and
+prints the exact `npm ci` line for your system, using the real plugin folder (a
+versioned cache path that changes on update). Run that line.
 
 ## First use
 
