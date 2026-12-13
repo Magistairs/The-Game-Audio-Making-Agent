@@ -1,3 +1,7 @@
+import sys
+
+import pytest
+
 import licences
 import setup_check
 import tools
@@ -66,6 +70,7 @@ def test_lists_a_soundfont_once_when_a_symlink_points_to_it(monkeypatch, tmp_pat
     ]
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="Windows forbids a newline or a colon in a file name")
 def test_skips_a_soundfont_whose_name_is_unsafe_in_a_shell_command(monkeypatch, tmp_path, capsys):
     fonts, game = tmp_path / "fonts", tmp_path / "game"
     for folder in (fonts, game):
