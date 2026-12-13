@@ -18,7 +18,7 @@ import tools
 TARGETS_FILE = Path(__file__).with_name("measure_targets.json")
 MAX_TRUE_PEAK_DBTP = -1.0
 LOUDNESS_TOLERANCE_LU = 2.0
-# ebur128 measures blocks of 400 ms: a shorter file has no integrated loudness.
+# ebur128 measures blocks of 400 ms: a shorter file has no loudness.
 MIN_LOUDNESS_S = 0.4
 # The steps between neighbouring samples this close to the seam say what is normal there.
 SEAM_WINDOW_S = 0.01
@@ -31,7 +31,7 @@ def load_targets():
 def run_ffmpeg(path, decoded):
     """Run ebur128 on the file and decode it to 16-bit WAV; return the ffmpeg log."""
     source = "file:" + str(path)  # never read as an option or another protocol
-    analysis = "ebur128=peak=sample+true:framelog=verbose"
+    analysis = "ebur128=peak=sample+true:framelog=info"  # the momentary loudness is in the frame lines
     command = [tools.require("ffmpeg"), "-nostdin", "-hide_banner", "-nostats", "-i", source]
     command += ["-map", "0:a:0", "-af", analysis, "-f", "null", "-"]
     command += ["-map", "0:a:0", "-c:a", "pcm_s16le", str(decoded)]
@@ -43,6 +43,16 @@ def run_ffmpeg(path, decoded):
 
 def ebur128_value(summary, pattern):
     return float(re.search(pattern + r"\s+(\S+)", summary).group(1))
+
+
+def max_momentary(log):
+    """The loudest 400 ms window (BS.1770), from the frame lines ebur128 logs every 100 ms."""
+    return max(float(value) for value in re.findall(r"Parsed_ebur128.*?\bM:\s*(\S+)", log))
+
+
+def loudness_metric(category, loop):
+    """One-shot sound effects are levelled on their loudest moment, the rest as a whole."""
+    return "integrated loudness" if loop or category == "music" else "max momentary loudness"
 
 
 def silence_length(samples, channels, limit):
@@ -83,6 +93,7 @@ def measure(path, loop, targets):
         "integrated loudness": (
             ebur128_value(summary, r"\bI:") if duration >= MIN_LOUDNESS_S else None
         ),
+        "max momentary loudness": max_momentary(log) if duration >= MIN_LOUDNESS_S else None,
         "leading silence": silence_length(samples, channels, limit) / rate,
         "trailing silence": silence_length(samples[::-1], channels, limit) / rate,
     }
@@ -97,10 +108,10 @@ def measure(path, loop, targets):
     return result, clicks
 
 
-def defects(result, clicks, target):
+def defects(result, clicks, target, metric):
     if result["true peak"] > MAX_TRUE_PEAK_DBTP:
         yield f"true peak: above {MAX_TRUE_PEAK_DBTP} dBTP"
-    loudness = result["integrated loudness"]
+    loudness = result[metric]
     if loudness is not None and abs(loudness - target["loudness_lufs"]) > LOUDNESS_TOLERANCE_LU:
         yield (
             f"loudness: more than {LOUDNESS_TOLERANCE_LU} LU "
@@ -118,6 +129,7 @@ UNITS = {
     "sample peak": "dBFS",
     "true peak": "dBTP",
     "integrated loudness": "LUFS",
+    "max momentary loudness": "LUFS",
     "leading silence": "s",
     "trailing silence": "s",
     "loop seam jump": "of full scale",
@@ -137,12 +149,16 @@ def main(argv=None):
     except (tools.MissingTool, ValueError) as error:
         print(error, file=sys.stderr)
         return 2
+    metric = loudness_metric(args.category, args.loop)
+    for name in ("integrated loudness", "max momentary loudness"):
+        if name != metric:
+            del result[name]
     for name, value in result.items():
         if value is None:  # only the loudness can be missing
             print(f"{name}: n/a (shorter than {MIN_LOUDNESS_S} s)")
         else:
             print(f"{name}: {value:.3f} {UNITS[name]}")
-    failures = list(defects(result, clicks, targets["categories"][args.category]))
+    failures = list(defects(result, clicks, targets["categories"][args.category], metric))
     for failure in failures:
         print(f"FAIL {failure}")
     return 1 if failures else 0
