@@ -1,6 +1,6 @@
 # The Game Audio Making Agent: product design
 
-Current milestone: M1, plinkfx SFX and soundfont music
+Current milestone: to be proposed for phase production
 
 ## Design status
 
