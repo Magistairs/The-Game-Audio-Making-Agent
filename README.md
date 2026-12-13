@@ -130,6 +130,9 @@ on Windows):
 # Check the tools and SoundFonts for a project
 python3 scripts/setup_check.py <project>
 
+# List the plinkfx catalogue, or one of its categories
+python3 scripts/sfx_plinkfx.py --list [category]
+
 # Render a plinkfx sound effect into <project>/assets/audio/
 python3 scripts/sfx_plinkfx.py <project> <name> --category ui|impact
 
