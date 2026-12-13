@@ -131,7 +131,7 @@ Plus one shared measurement tool used by every process. SFX synthesis is not reb
   `--tempo-factor` variant. This is the first step of the music process.
 - **Licence manifest** (`scripts/licences.py`): `add` and `check`.
 - **Setup** (`skills/setup`, `scripts/setup_check.py`): see *First use*.
-- **Hand-over** (both process skills): the output is given as a clickable `file://` link and,
+- **Hand-over** (every process skill): the output is given as a clickable `file://` link and,
   in an interactive session, the skill offers to play it with `ffplay`, never giving a
   verdict. `music-soundfont` also reports the measured values and what to listen for. When the
   user hears clipping or
@@ -143,6 +143,11 @@ Plus one shared measurement tool used by every process. SFX synthesis is not reb
   (`sfx/sword-clash.json`), with their OGG files and their own licence manifest; the README
   links to them. `night_walk.py`, with no OGG, is the sample song the `music-soundfont` skill
   points to.
+
+**Built in M2:** **`music-adaptive`** (`skills/music-adaptive/`, `scripts/render_music.py`):
+from one song file, the full loop, one loop per layer (the song's `LAYERS`) and one per named
+variant (`VARIANTS`: tempo factor, transposition), measured as decided in
+[Second milestone](#second-milestone) and written only if all of them pass.
 
 **Music process.** Claude writes the song as code. The code is rendered to MIDI, then each
 instrument is rendered through a soundfont, and a script mixes the stems and exports the

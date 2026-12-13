@@ -60,7 +60,8 @@ From a plinkfx recipe of its own, CC0:
 [sword-clash.ogg](https://github.com/Magistairs/The-Game-Making-Agent-Audio/raw/main/examples/sword-clash.ogg),
 two blades ringing and scraping ([recipe](examples/sfx/sword-clash.json)).
 
-> **Status: early (0.1).** Two processes work: synthesised sound effects and SoundFont music.
+> **Status: early (0.1).** Three processes work: synthesised sound effects, SoundFont music
+> and adaptive music.
 > Linux and Windows. Expect changes.
 
 ## What it does
@@ -72,8 +73,9 @@ it. A process is a Claude Code skill plus scripts:
 |---|---|---|---|
 | `sfx-plinkfx` | sound effects synthesised by [plinkfx](https://github.com/maximilianfeix/plinkfx): interface, pickups, jumps, hits, explosions, magic... | ffmpeg, Node.js | CC0, no credit needed |
 | `music-soundfont` | instrumental music loops: Claude writes the song as Python, which is rendered to MIDI, then to one stem per instrument through a SoundFont, then mixed | FluidSynth, ffmpeg, mido, a SoundFont | that of the SoundFont |
+| `music-adaptive` | from one song: the full loop, layers your game can stack or fade, and faster or transposed variants | same as `music-soundfont` | that of the SoundFont |
 
-A third skill, `setup`, checks what is missing and tells you how to install it.
+Another skill, `setup`, checks what is missing and tells you how to install it.
 
 Every process:
 
@@ -90,7 +92,7 @@ What it does not do:
 
 - **It cannot listen.** Measurements catch technical defects, not bad taste: listen to every
   sound before you ship it. The plugin never claims that a sound is good.
-- No voice or text-to-speech, no realistic foley or recordings yet, no adaptive music yet.
+- No voice or text-to-speech, no realistic foley or recordings yet.
 - No audio engine for your game: it makes files, your game plays them.
 - It never installs anything by itself: it tells you what to install.
 
@@ -151,7 +153,7 @@ Then listen to both, and ask for changes: the song is code, so "slower", "add a 
 
 A song is a Python file that defines `SONG`: tempo, key, General MIDI instruments, sections
 of `(pitch, beats)` patterns, and the order of the sections. An optional `MIX` sets the gain
-of each instrument.
+of each instrument, `LAYERS` and `VARIANTS` ask for adaptive music.
 
 ```python
 SONG = {
