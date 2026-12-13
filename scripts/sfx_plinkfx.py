@@ -79,11 +79,29 @@ def trim_silence(wav, category, folder):
     filter_wav(wav, ",".join(filters), folder)
 
 
-def make(project, name, category):
+def copy_recipe(project, recipe, folder):
+    """Copy a recipe of the project into the folder; return its sound name and its path in the project."""
+    root = Path(project).resolve()
+    file = (root / recipe).resolve()
+    if not file.is_relative_to(root):
+        raise ValueError(f"{recipe}: the recipe is outside the project folder")
+    name = Path(recipe).stem
+    # The name becomes an argument of plinkfx and ffmpeg, through cmd.exe on Windows.
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]*", name):
+        raise ValueError(f"{recipe}: name the recipe with letters, digits, - and _ only")
+    shutil.copyfile(file, Path(folder) / (name + ".json"))
+    return name, file.relative_to(root).as_posix()
+
+
+def make(project, sound, category):
     with tempfile.TemporaryDirectory() as folder:
+        name, source = sound, f"plinkfx sound {sound}"
+        if sound.endswith(".json"):
+            name, source = copy_recipe(project, sound, folder)
+            sound = name + ".json"
         wav, ogg = (Path(folder) / (name + suffix) for suffix in (".wav", ".ogg"))
-        loop = json.loads(run("plinkfx", "show", name, folder=folder)).get("loop")
-        run("plinkfx", "render", name, "-o", wav.name, folder=folder)
+        loop = json.loads(run("plinkfx", "show", sound, folder=folder)).get("loop")
+        run("plinkfx", "render", sound, "-o", wav.name, folder=folder)
         set_gain(wav, category, loop, folder)
         if not loop:  # a cut would break the loop
             trim_silence(wav, category, folder)
@@ -102,16 +120,20 @@ def make(project, name, category):
         for file in (wav, ogg):
             target = output / file.name
             shutil.move(file, target)
-            licences.add(project, target.absolute(), "sfx", f"plinkfx sound {name}", "CC0-1.0")
+            licences.add(project, target.absolute(), "sfx", source, "CC0-1.0")
             print(f"added {target}")
     return 0
 
 
 def sound_name(text):
-    # plinkfx also takes a file or inline JSON; only a catalogue name is CC0 for sure.
+    # plinkfx also takes inline JSON: only a catalogue name or a recipe file is accepted.
     if not re.fullmatch(r"[a-z0-9][a-z0-9-]*", text):
         raise argparse.ArgumentTypeError(f"{text!r} is not a plinkfx sound name")
     return text
+
+
+def sound_or_recipe(text):
+    return text if text.endswith(".json") else sound_name(text)
 
 
 def list_sounds(category):
@@ -124,7 +146,10 @@ def list_sounds(category):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("project", nargs="?", help="folder of the game project")
-    parser.add_argument("name", nargs="?", type=sound_name, help="a sound of --list")
+    parser.add_argument(
+        "name", nargs="?", type=sound_or_recipe,
+        help="a sound of --list, or a recipe .json file (path relative to the project)",
+    )
     parser.add_argument("--category", choices=CATEGORIES, help="loudness target (required to render)")
     parser.add_argument(
         "--list", nargs="?", const="", type=lambda text: sound_name(text) if text else text,

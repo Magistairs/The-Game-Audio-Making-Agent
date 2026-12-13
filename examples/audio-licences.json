@@ -36,6 +36,13 @@
       "soundfonts": [
         "MuseScore_General_Full.sf2"
       ]
+    },
+    {
+      "path": "sword-clash.ogg",
+      "kind": "sfx",
+      "source": "sfx/sword-clash.json",
+      "licence": "CC0-1.0",
+      "attribution": ""
     }
   ]
 }

@@ -19,7 +19,8 @@ CC0-1.0: plinkfx dedicates its sounds and every file rendered from them to the p
 Synthesised game sound effects from the plinkfx catalogue, with a retro to casual-game
 character: interface, pickups, jumps, hits, explosions, power-ups, shots, footsteps, magic,
 alerts, jingles, mechanisms, world, creatures, nature, cards, vehicles, horror, farm, sci-fi
-and puzzle. No recordings, no realistic foley, no voice, no music tracks.
+and puzzle. When none fits, a recipe of the project (a plinkfx JSON file, synthesised the
+same way). No recordings, no realistic foley, no voice, no music tracks.
 
 ## Output check
 
