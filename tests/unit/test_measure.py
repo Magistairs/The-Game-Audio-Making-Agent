@@ -54,6 +54,36 @@ def test_reports_every_measure(tmp_path, capsys):
 
 
 @pytest.mark.parametrize(
+    "category, loop, metric, failures",
+    [
+        ("impact", False, "max momentary loudness", []),
+        ("impact", True, "integrated loudness", ["loudness"]),
+        ("music", False, "integrated loudness", []),
+    ],
+)
+def test_short_burst_is_levelled_on_its_loudest_moment(tmp_path, capsys, category, loop, metric, failures):
+    # A blow and its decay: the loudest 400 ms are at -16 LUFS, the whole sound is near -19.5 LUFS.
+    path = write_wav(tmp_path / "a.wav", sine(0.385, 0.1) + sine(0.135, 1.0))
+
+    measure.main([path, "--category", category] + (["--loop"] if loop else []))
+
+    lines = capsys.readouterr().out.splitlines()
+    report = dict(line.split(": ", 1) for line in lines if not line.startswith("FAIL "))
+    assert [name for name in report if "loudness" in name] == [metric]
+    if not loop and category == "impact":
+        assert float(report[metric].split()[0]) == pytest.approx(-16, abs=0.5)
+    assert [line.split(":")[0] for line in lines if "FAIL loudness" in line] == ["FAIL " + f for f in failures]
+
+
+def test_short_effect_skips_the_loudness_check(tmp_path, capsys):
+    path = write_wav(tmp_path / "a.wav", sine(MINUS_3_DB, 0.1))
+
+    assert measure.main([path, "--category", "impact"]) == 0
+
+    assert "max momentary loudness: n/a (shorter than 0.4 s)" in capsys.readouterr().out.splitlines()
+
+
+@pytest.mark.parametrize(
     "samples, failures",
     [
         pytest.param(sine(ON_TARGET, 2), [], id="clean loop"),

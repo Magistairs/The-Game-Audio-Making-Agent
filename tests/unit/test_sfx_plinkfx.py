@@ -13,6 +13,7 @@ CLEAN = {
     "duration": 1.0,
     "true peak": -6.0,
     "integrated loudness": -16.0,
+    "max momentary loudness": -16.0,
     "leading silence": 0.0,
     "trailing silence": 0.0,
 }
@@ -68,7 +69,8 @@ def test_pipeline_order_and_failed_measurement(tmp_path, monkeypatch, measured):
 @pytest.mark.parametrize("loop", [False, True])
 def test_gain_and_trim_before_the_ogg(tmp_path, monkeypatch, loop):
     measured = CLEAN | {
-        "true peak": -5.4, "integrated loudness": -18.5, "leading silence": 0.2, "trailing silence": 0.3,
+        "true peak": -5.4, "integrated loudness": -19.0, "max momentary loudness": -18.5,
+        "leading silence": 0.2, "trailing silence": 0.3,
     }
     commands = fake_tools(monkeypatch, measured, loop)
     monkeypatch.setattr(measure, "main", lambda argv: 0)
@@ -80,12 +82,13 @@ def test_gain_and_trim_before_the_ogg(tmp_path, monkeypatch, loop):
         "atrim=start=0.150000:end=0.750000,asetpts=PTS-STARTPTS,"
         "afade=t=in:d=0.01,afade=t=out:st=0.590000:d=0.01"
     )
-    assert filters == ["volume=2.50dB"] + ([] if loop else [trim])
+    # A loop is levelled on its integrated loudness, another effect on its maximum momentary loudness.
+    assert filters == (["volume=3.00dB"] if loop else ["volume=2.50dB", trim])
     assert "libvorbis" in commands[-1]
 
 
 def test_peak_limit_blocks_the_target(tmp_path, monkeypatch, capsys):
-    commands = fake_tools(monkeypatch, CLEAN | {"true peak": -1.2, "integrated loudness": -21.3})
+    commands = fake_tools(monkeypatch, CLEAN | {"true peak": -1.2, "max momentary loudness": -21.3})
 
     assert sfx_plinkfx.main([str(tmp_path), "explosion", "--category", "impact"]) == 1
 

@@ -9,7 +9,7 @@ import setup_check
 import sfx_plinkfx
 import tools
 
-SOUND = "coin"  # passes the ui targets; many catalogue sounds do not (docs/design/stack.md)
+SOUND = "coin"  # passes the ui targets; some catalogue sounds do not (docs/design/stack.md)
 
 
 def test_each_process_renders_a_measured_and_licensed_output(tmp_path):

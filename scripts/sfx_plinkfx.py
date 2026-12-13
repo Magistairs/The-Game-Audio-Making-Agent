@@ -45,11 +45,11 @@ def filter_wav(wav, filters, folder):
     output.replace(wav)
 
 
-def set_gain(wav, category, folder):
+def set_gain(wav, category, loop, folder):
     """Bring the loudness towards the target of the category, without passing the peak limit."""
     targets = measure.load_targets()
     result, _ = measure.measure(wav, False, targets)
-    loudness = result["integrated loudness"]
+    loudness = result[measure.loudness_metric(category, loop)]
     # A sound too short to have a loudness only gets turned down if its peak is too high.
     wanted = 0 if loudness is None else targets["categories"][category]["loudness_lufs"] - loudness
     room = measure.MAX_TRUE_PEAK_DBTP - PEAK_HEADROOM_DB - result["true peak"]
@@ -84,7 +84,7 @@ def make(project, name, category):
         wav, ogg = (Path(folder) / (name + suffix) for suffix in (".wav", ".ogg"))
         loop = json.loads(run("plinkfx", "show", name, folder=folder)).get("loop")
         run("plinkfx", "render", name, "-o", wav.name, folder=folder)
-        set_gain(wav, category, folder)
+        set_gain(wav, category, loop, folder)
         if not loop:  # a cut would break the loop
             trim_silence(wav, category, folder)
         run(
