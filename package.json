@@ -1,5 +1,5 @@
 {
-  "name": "the-game-audio-making-agent",
+  "name": "tgma-audio",
   "private": true,
   "license": "MIT",
   "dependencies": {

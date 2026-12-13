@@ -1,4 +1,4 @@
-# The Game Audio Making Agent: product design
+# The Game Making Agent: Audio — product design
 
 Current milestone: to be proposed for phase production
 
@@ -28,7 +28,8 @@ its output, the styles it covers, and how its output is checked. A project, or a
 working in it, can pick a process from these facts instead of guessing.
 
 It is a standalone domain plugin. It does not depend on any other plugin, and nothing in
-this repository refers to one, except the README's closing "Made with" credit line. A
+this repository refers to one, except its family name ("The Game Making Agent: Audio", id
+`tgma-audio`) and the README's closing "Made with" credit line. A
 workflow plugin installed in the same project uses its skills like those of any other plugin.
 
 ## Audience
