@@ -66,6 +66,36 @@ def test_pipeline_order_and_failed_measurement(tmp_path, monkeypatch, measured):
         ]
 
 
+def test_recipe_of_the_project(tmp_path, monkeypatch):
+    commands = fake_tools(monkeypatch, CLEAN)
+    monkeypatch.setattr(measure, "main", lambda argv: 0)
+    recipe = tmp_path / "audio" / "sfx" / "sword-clash.json"
+    recipe.parent.mkdir(parents=True)
+    recipe.write_text('{"layers":[{}]}')
+
+    assert sfx_plinkfx.main([str(tmp_path), "audio/sfx/sword-clash.json", "--category", "impact"]) == 0
+
+    # plinkfx gets a copy in the temporary folder, never a path of the project.
+    assert [args[1:3] for args in commands[:2]] == [["show", "sword-clash.json"], ["render", "sword-clash.json"]]
+    entries = json.loads((tmp_path / "audio-licences.json").read_text())["files"]
+    assert [(e["path"], e["source"], e["licence"]) for e in entries] == [
+        (f"assets/audio/sword-clash.{suffix}", "audio/sfx/sword-clash.json", "CC0-1.0") for suffix in ("ogg", "wav")
+    ]
+
+
+def test_recipe_outside_the_project_is_refused(tmp_path, monkeypatch, capsys):
+    commands = fake_tools(monkeypatch, CLEAN)
+    project = tmp_path / "game"
+    project.mkdir()
+    (tmp_path / "outside.json").write_text('{"layers":[{}]}')
+
+    assert sfx_plinkfx.main([str(project), "../outside.json", "--category", "impact"]) == 2
+
+    assert "outside the project" in capsys.readouterr().err
+    assert commands == []
+    assert list(project.iterdir()) == []
+
+
 @pytest.mark.parametrize("loop", [False, True])
 def test_gain_and_trim_before_the_ogg(tmp_path, monkeypatch, loop):
     measured = CLEAN | {
