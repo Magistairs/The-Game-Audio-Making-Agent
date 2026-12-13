@@ -187,7 +187,7 @@ The rendered files fit any engine.
 
 ## Trade-offs
 
-- **Simple mix by default.** ffmpeg sets levels and applies light EQ and compression. A
-  polished mix needs Reaper (optional) or the human.
+- **Simple mix by default.** ffmpeg sets a gain per instrument and the loudness target,
+  with no effects. A polished mix needs Reaper (optional) or the human.
 - **Measurement is not quality.** The measurements catch technical defects, not an ugly
   sound: every audio PR waits for a human listen.
