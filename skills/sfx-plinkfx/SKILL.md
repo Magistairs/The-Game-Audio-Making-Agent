@@ -37,7 +37,9 @@ if the script reports one missing, give the user the install line it prints and 
    example a loudness target the peak limit does not let the sound reach): nothing was written
    to the project. Tell the user which check failed, and offer another sound (or, for a recipe
    of the project, a change to it). Never change the targets or process the audio further to
-   make it pass. Exit code 2 means the sound could not be made: report the message.
+   make it pass. Exit code 2 means the sound could not be made: report the message. The script
+   refuses this way to overwrite a sound that `audio-licences.json` records from another
+   source: add `--replace` only if the user wants to replace that sound.
 
 4. Ask the user to listen to the OGG file, as a Markdown link to its absolute path
    (`[name.ogg](file:///abs/path/name.ogg)`): a bare URL is often not clickable in a terminal,
@@ -45,19 +47,22 @@ if the script reports one missing, give the user the install line it prints and 
    (`ffplay -nodisp -autoexit <file>`). You
    cannot hear them: never say a sound is good.
 
-5. When no catalogue sound fits, make a recipe of the project. Start from the closest one:
-   print it (`plinkfx show <name>`, the plugin's pinned copy, on Linux and Windows):
+5. When no catalogue sound fits, make a recipe of the project. Start from the closest catalogue
+   sound, `<sound>`: print it (`plinkfx show <sound>`, the plugin's pinned copy, on Linux and
+   Windows):
 
    ```sh
-   node "${CLAUDE_PLUGIN_ROOT}/node_modules/plinkfx/dist/cli.js" show <name>
+   node "${CLAUDE_PLUGIN_ROOT}/node_modules/plinkfx/dist/cli.js" show <sound>
    ```
 
-   Save the JSON as `audio/sfx/<name>.json` in the game project (a new name of letters,
-   digits, `-` and `_`, which names the output files), change it, and render it with the
-   command of step 2, giving the recipe path relative to the project instead of a name:
+   Save the JSON as `audio/sfx/<recipe>.json` in the game project, change it, and render it
+   with the command of step 2, giving the recipe path relative to the project instead of a
+   sound name. `<recipe>` is a new name of letters, digits, `-` and `_`, which names the output
+   files: it must differ from the sounds already in `assets/audio/`, unless the user wants to
+   replace one.
 
    ```sh
-   python3 "${CLAUDE_PLUGIN_ROOT}/scripts/sfx_plinkfx.py" "<project folder>" audio/sfx/<name>.json --category ui|impact
+   python3 "${CLAUDE_PLUGIN_ROOT}/scripts/sfx_plinkfx.py" "<project folder>" audio/sfx/<recipe>.json --category ui|impact
    ```
 
    Ask the user to listen (step 4), change the recipe from what they say, and render again
