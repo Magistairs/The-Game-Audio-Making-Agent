@@ -1,10 +1,10 @@
 {
-  "name": "tgma-audio",
+  "name": "the-game-making-agent-audio",
   "version": "0.1.0",
   "description": "Processes that make a game's audio: sound effects and music.",
   "author": {
     "name": "Magistairs"
   },
-  "repository": "https://github.com/Magistairs/tgma-audio",
+  "repository": "https://github.com/Magistairs/The-Game-Making-Agent-Audio",
   "license": "MIT"
 }
