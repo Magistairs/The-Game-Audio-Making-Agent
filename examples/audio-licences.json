@@ -26,6 +26,16 @@
       "soundfonts": [
         "MuseScore_General_Full.sf2"
       ]
+    },
+    {
+      "path": "fantasy_battle.ogg",
+      "kind": "music",
+      "source": "fantasy_battle.py",
+      "licence": "MIT (parts PD or CC0)",
+      "attribution": "S. Christian Collins; Fluid (R3) by Frank Wen; VSCO 2 CE strings by Sam Gossner et al.",
+      "soundfonts": [
+        "MuseScore_General_Full.sf2"
+      ]
     }
   ]
 }
