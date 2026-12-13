@@ -1,17 +1,19 @@
-"""Example song: a C minor orchestral battle loop for a fantasy RPG fight. Format: docs/score-format.md.
+"""Example song: a D minor orchestral battle loop for a fantasy RPG fight. Format: docs/score-format.md.
 
-Galloping strings, a cello ostinato and timpani drive a horn theme, then a trumpet answer
-over choir and held horns. The last bar sits on G7 to lead back to C minor.
+The calm loop's chords and flute theme, played as a battle: galloping strings, a cello
+ostinato and timpani drive the theme on horns, then its second half on trumpet over choir
+and held horns. Same key as the calm and epic loops, so a game can crossfade between them.
 Rendered to action.ogg through MuseScore_General (see audio-licences.json)."""
 
-CM = ("C4", "Eb4", "G4")
-AB = ("Ab3", "C4", "Eb4")
+DM = ("D4", "F4", "A4")
 BB = ("Bb3", "D4", "F4")
-G = ("G3", "B3", "D4")
-FM = ("F3", "Ab3", "C4")
+F = ("F3", "A3", "C4")
+C = ("C4", "E4", "G4")
+GM = ("G3", "Bb3", "D4")
+A = ("A3", "C#4", "E4")
 
-PROGRESSION_A = [CM, CM, AB, BB, CM, CM, AB, G]
-PROGRESSION_B = [AB, BB, CM, CM, FM, FM, G, G]
+PROGRESSION_A = [DM, BB, F, C, DM, GM, A, A]
+PROGRESSION_B = [BB, F, GM, DM, BB, C, A, DM]
 
 
 def down(note, octaves=1):
@@ -48,31 +50,31 @@ def bars(chords, make):
     return [entry for chord in chords for entry in make(chord)]
 
 
-HORN_THEME = [
-    ("G4", 1.5), ("C5", 0.5), ("C5", 1), ("D5", 1),
-    ("Eb5", 3), ("D5", 0.5), ("C5", 0.5),
-    ("Ab4", 1.5), ("C5", 0.5), ("Eb5", 1), ("F5", 1),
-    ("D5", 4),
-    ("G4", 1.5), ("C5", 0.5), ("C5", 1), ("D5", 1),
-    ("Eb5", 1), ("F5", 1), ("G5", 2),
-    ("Ab5", 1.5), ("G5", 0.5), ("F5", 1), ("Eb5", 1),
-    ("D5", 2), ("B4", 2),
+THEME_A = [
+    ("A4", 1.5), ("D5", 0.5), ("E5", 1), ("F5", 1),
+    ("D5", 3), ("F5", 1),
+    ("A5", 1.5), ("G5", 0.5), ("F5", 1), ("E5", 1),
+    ("G5", 2), ("E5", 1), ("C5", 1),
+    ("D5", 1.5), ("E5", 0.5), ("F5", 1), ("A5", 1),
+    ("G5", 1.5), ("F5", 0.5), ("E5", 1), ("D5", 1),
+    ("C#5", 1), ("E5", 1), ("A5", 2),
+    ("A5", 1), ("G5", 1), ("E5", 1), ("C#5", 1),
 ]
 
-TRUMPET_ANSWER = [
-    ("C5", 1), ("Eb5", 1), ("Ab5", 2),
-    ("F5", 1), ("D5", 1), ("Bb4", 2),
-    ("C5", 0.5), ("D5", 0.5), ("Eb5", 1), ("G5", 2),
-    ("G5", 1.5), ("F5", 0.5), ("Eb5", 1), ("D5", 1),
-    ("C5", 1), ("F5", 1), ("Ab5", 2),
-    ("G5", 1), ("F5", 1), ("Eb5", 1), ("C5", 1),
-    ("D5", 1.5), ("Eb5", 0.5), ("D5", 1), ("B4", 1),
-    ("G4", 1), ("B4", 1), ("D5", 1), ("F5", 1),
+THEME_B = [
+    ("F5", 1.5), ("D5", 0.5), ("Bb4", 1), ("D5", 1),
+    ("C5", 2), ("A4", 2),
+    ("Bb4", 1), ("D5", 1), ("G5", 1.5), ("F5", 0.5),
+    ("F5", 2), ("E5", 1), ("D5", 1),
+    ("D5", 1), ("F5", 1), ("Bb5", 1.5), ("A5", 0.5),
+    ("G5", 1.5), ("E5", 0.5), ("C5", 2),
+    ("E5", 1.5), ("D5", 0.5), ("C#5", 1), ("E5", 1),
+    ("D5", 3), ("A4", 1),
 ]
 
 SONG = {
     "tempo": 156,
-    "key": "Cm",
+    "key": "Dm",
     "instruments": {
         "horns": {"program": 60, "velocity": 100},
         "trumpet": {"program": 56, "velocity": 96},
@@ -83,13 +85,13 @@ SONG = {
     },
     "sections": {
         "theme": {
-            "horns": HORN_THEME,
+            "horns": THEME_A,
             "strings": bars(PROGRESSION_A, gallop),
             "cellos": bars(PROGRESSION_A, ostinato),
             "timpani": bars(PROGRESSION_A[:-1], timpani) + roll(PROGRESSION_A[-1]),
         },
         "answer": {
-            "trumpet": TRUMPET_ANSWER,
+            "trumpet": THEME_B,
             "horns": bars(PROGRESSION_B, lambda c: hold(c, 1)),
             "choir": bars(PROGRESSION_B, hold),
             "strings": bars(PROGRESSION_B, gallop),
