@@ -71,10 +71,16 @@ winget install Python.Python.3.13 Gyan.FFmpeg FluidSynth.FluidSynth
 python -m pip install mido
 ```
 
-Then download a SoundFont, such as MuseScore_General, into `%USERPROFILE%\soundfonts`.
+Then download the MuseScore_General SoundFont (MIT, parts PD or CC0) from the official
+MuseScore archive:
+[MuseScore_General.sf2](https://ftp.osuosl.org/pub/musescore/soundfont/MuseScore_General/MuseScore_General.sf2)
+into `%USERPROFILE%\soundfonts`.
 
-plinkfx is pinned by the plugin's `package-lock.json`. If the setup check reports it missing,
-it prints the `npm ci` line to run in the plugin folder.
+**Both platforms: install plinkfx (required for sound effects)**
+
+Ask Claude to **"Set up the audio tools"** — the `setup` skill checks everything and
+prints the exact `npm ci` line for your system, using the real plugin folder (a
+versioned cache path that changes on update). Run that line.
 
 ## First use
 
