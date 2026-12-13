@@ -104,7 +104,9 @@ Plus one shared measurement tool used by every process. SFX synthesis is not reb
   sound), then writes them to `assets/audio/` and records them as CC0-1.0 in the licence
   manifest. It never limits or compresses, so a peaky sound can still miss its targets: a
   sound that fails is not written, and the skill offers another one (or, for a recipe of the
-  project, a change to it). `--list [category]` prints the pinned plinkfx catalogue (name,
+  project, a change to it). It refuses to overwrite a sound of the project that the manifest
+  records from another source (a catalogue sound and a recipe of the same name, for example)
+  unless `--replace` is given. `--list [category]` prints the pinned plinkfx catalogue (name,
   category, description), so that an agent under a command allowlist can pick a sound without
   running plinkfx itself.
 - **`music-soundfont`** (`skills/music-soundfont/`, `scripts/render_music.py`): the skill
