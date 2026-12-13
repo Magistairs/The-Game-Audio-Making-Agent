@@ -106,6 +106,17 @@ LAYERS = {"base": ["keys", "bass"], "percussion": ["drums"], "lead": ["lead"]}
 `scripts/score.py` refuses an unknown instrument and an instrument listed twice, in two layers
 or in the same one. `LAYERS` does not change the MIDI file.
 
+`scripts/render_music.py` writes, next to the full loop, one loop per layer named
+`<output name>-<layer>.ogg` (`theme.ogg` gives `theme-base.ogg`): same length and loop point,
+same `MIX` gains and same overall gain as the full loop, so that the layers played together
+sum to it. It therefore also requires every instrument to be in a layer, no empty layer, and
+layer names made of `a-z`, `0-9`, `_` and `-`. The sum is exact before encoding, but OGG Vorbis
+is lossy: a layered song is encoded at quality 10, and on the example above the decoded layers
+still differ from the decoded loop by up to about -35 dBFS (about -58 dBFS RMS).
+
+Each layer is measured for true peak, loop seam and total silence, not for loudness or for the
+length of its rests. If the loop or one layer fails, nothing is written.
+
 ## Variants
 
 Two options of `scripts/score.py` make a variant without editing the song. They may be
