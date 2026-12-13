@@ -28,10 +28,10 @@ if the script reports one missing, give the user the install line it prints and 
    `impact` for louder gameplay events. It writes `assets/audio/<name>.wav` and `.ogg` and
    their entries in `audio-licences.json`. A loop sound also gets its seam checked.
 
-   Before measuring, the script corrects the render: a gain towards the loudness target,
-   held 0.5 dB under the true peak limit, then (except for loops) a cut of leading or
-   trailing silence beyond the limit, with a short fade. It prints the gain and the cut:
-   tell the user.
+   Before measuring, the script corrects the render: a gain towards the loudness target
+   (maximum momentary loudness, integrated for a loop), held 0.5 dB under the true peak
+   limit, then (except for loops) a cut of leading or trailing silence beyond the limit,
+   with a short fade. It prints the gain and the cut: tell the user.
 
 3. Exit code 1 means a measurement still failed after the correction (`FAIL` lines, for
    example a loudness target the peak limit does not let the sound reach): nothing was written
