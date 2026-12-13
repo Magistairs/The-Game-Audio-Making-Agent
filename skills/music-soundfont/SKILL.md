@@ -62,8 +62,9 @@ is missing, run the `setup` skill: never install or download anything.
    - `true peak`: lower the gain of the loudest instrument, often the drums;
    - `leading silence` or `trailing silence`: start and end the song with notes, not rests;
    - `loop seam`: make the last bar lead into the first.
-7. **Hand over** the file. You cannot hear it: never say it sounds good. Give its absolute
-   path as a clickable `file://` link and, in an interactive session, offer to play it
+7. **Hand over** the file. You cannot hear it: never say it sounds good. Give it as a Markdown link
+   to its absolute path (`[theme.ogg](file:///abs/path/theme.ogg)`; a bare URL is often not
+   clickable in a terminal) and, in an interactive session, offer to play it
    (`ffplay -nodisp -autoexit -loop 2 <file>` to hear the seam). Report the measured values,
    what to listen for (loop point, balance), and the chosen instruments (General MIDI name and
    program, drum kit) with their style, so that the user can ask for others. If the user hears

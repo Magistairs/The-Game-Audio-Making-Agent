@@ -41,8 +41,10 @@ if the script reports one missing, give the user the install line it prints and 
    refuses this way to overwrite a sound that `audio-licences.json` records from another
    source: add `--replace` only if the user wants to replace that sound.
 
-4. Ask the user to listen to the files, as clickable `file://` links of their absolute paths;
-   in an interactive session, offer to play them (`ffplay -nodisp -autoexit <file>`). You
+4. Ask the user to listen to the OGG file, as a Markdown link to its absolute path
+   (`[name.ogg](file:///abs/path/name.ogg)`): a bare URL is often not clickable in a terminal,
+   and some desktops do not open WAV files. In an interactive session, offer to play it
+   (`ffplay -nodisp -autoexit <file>`). You
    cannot hear them: never say a sound is good.
 
 5. When no catalogue sound fits, make a recipe of the project. Start from the closest catalogue
