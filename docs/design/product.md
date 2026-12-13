@@ -104,7 +104,9 @@ Plus one shared measurement tool used by every process. SFX synthesis is not reb
   sound), then writes them to `assets/audio/` and records them as CC0-1.0 in the licence
   manifest. It never limits or compresses, so a peaky sound can still miss its targets: a
   sound that fails is not written, and the skill offers another one (or, for a recipe of the
-  project, a change to it).
+  project, a change to it). `--list [category]` prints the pinned plinkfx catalogue (name,
+  category, description), so that an agent under a command allowlist can pick a sound without
+  running plinkfx itself.
 - **`music-soundfont`** (`skills/music-soundfont/`, `scripts/render_music.py`): the skill
   picks instruments from the requested style and writes the song. The script renders it to
   MIDI, then each instrument to a 32-bit float stem with FluidSynth. ffmpeg mixes the stems
@@ -113,8 +115,9 @@ Plus one shared measurement tool used by every process. SFX synthesis is not reb
   measured, loop seam included, then written and recorded with the licence and attribution of
   its SoundFont, which needs a licence entry first. No WAV is kept.
 - **Shared measurement tool** (`scripts/measure.py`, targets in
-  `scripts/measure_targets.json`): reports duration, sample and true peak, integrated
-  loudness, leading and trailing silence, and the loop seam jump. It fails on a true peak
+  `scripts/measure_targets.json`): reports duration, sample and true peak, loudness (maximum
+  momentary for a one-shot sound effect, integrated for a loop or music), leading and trailing
+  silence, and the loop seam jump. It fails on a true peak
   above -1 dBTP, a loudness more than 2 LU from the category target (`ui` -20, `impact` -16,
   `music` -18 LUFS; not checked under 400 ms), leading or trailing silence below -60 dBFS
   longer than the category limit (0.1 s for SFX, 0.5 s for music), or a clicking loop seam.
@@ -125,6 +128,17 @@ Plus one shared measurement tool used by every process. SFX synthesis is not reb
   `--tempo-factor` variant. This is the first step of the music process.
 - **Licence manifest** (`scripts/licences.py`): `add` and `check`.
 - **Setup** (`skills/setup`, `scripts/setup_check.py`): see *First use*.
+- **Hand-over** (both process skills): the output is given as a clickable `file://` link and,
+  in an interactive session, the skill offers to play it with `ffplay`, never giving a
+  verdict. `music-soundfont` also reports the measured values and what to listen for. When the
+  user hears clipping or
+  dropouts that the measurements do not show, `music-soundfont` first checks the file with
+  one ffmpeg command, since playback in a virtual machine often stutters.
+- **Examples** (`examples/`): three loops written as songs (`fantasy`, `fantasy_battle`,
+  `action_rock`), rendered through MuseScore_General, and one sound effect made from a recipe
+  (`sfx/sword-clash.json`), with their OGG files and their own licence manifest; the README
+  links to them. `night_walk.py`, with no OGG, is the sample song the `music-soundfont` skill
+  points to.
 
 **Music process.** Claude writes the song as code. The code is rendered to MIDI, then each
 instrument is rendered through a soundfont, and a script mixes the stems and exports the
