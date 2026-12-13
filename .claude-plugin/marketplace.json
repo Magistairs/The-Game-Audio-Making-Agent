@@ -1,12 +1,12 @@
 {
-  "name": "the-game-audio-making-agent",
-  "description": "Marketplace of The Game Audio Making Agent plugin.",
+  "name": "tgma-audio",
+  "description": "Marketplace of The Game Making Agent: Audio.",
   "owner": {
     "name": "Magistairs"
   },
   "plugins": [
     {
-      "name": "the-game-audio-making-agent",
+      "name": "tgma-audio",
       "source": "./",
       "description": "Processes that make a game's audio: sound effects and music."
     }
