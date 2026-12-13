@@ -134,8 +134,9 @@ Plus one shared measurement tool used by every process. SFX synthesis is not reb
   user hears clipping or
   dropouts that the measurements do not show, `music-soundfont` first checks the file with
   one ffmpeg command, since playback in a virtual machine often stutters.
-- **Examples** (`examples/`): three loops written as songs (`fantasy`, `fantasy_battle`,
-  `action_rock`), rendered through MuseScore_General, and one sound effect made from a recipe
+- **Examples** (`examples/`): 24 loops written as songs, 8 styles in three moods each
+  (`music/<style>/calm`, `epic`, `action`), all rendered through MuseScore_General from a
+  request that gave only a genre and a use, and one sound effect made from a recipe
   (`sfx/sword-clash.json`), with their OGG files and their own licence manifest; the README
   links to them. `night_walk.py`, with no OGG, is the sample song the `music-soundfont` skill
   points to.
