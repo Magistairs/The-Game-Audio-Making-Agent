@@ -1,9 +1,12 @@
 """Render a song module to an OGG loop: one FluidSynth stem per instrument, mixed by ffmpeg.
 
+A song with LAYERS also gives one loop per layer, <output name>-<layer>.ogg.
+
 Exit code: 0 the loop is written and recorded, 1 it has a defect, 2 it could not be rendered.
 """
 
 import argparse
+import re
 import runpy
 import shutil
 import subprocess
@@ -23,6 +26,9 @@ SAMPLE_RATE = 48000
 # end of the loop is heard at the next turn, and the seam does not click.
 TAIL_SECONDS = 3
 OGG_QUALITY = 5
+# For a song with layers, loop and layers alike: the layers only sum to the loop as closely as
+# Vorbis keeps each of them, so it gets its highest quality (files about 3 times larger).
+LAYERED_OGG_QUALITY = 10
 
 
 def run(command):
@@ -83,15 +89,36 @@ def mix(stems, gains, samples, output):
     run(command + [str(output)])
 
 
-def encode(source, gain, output):
+def encode(source, gain, output, quality):
     command = [tools.require("ffmpeg"), "-nostdin", "-v", "error", "-i", str(source)]
-    command += ["-af", f"volume={gain:.2f}dB", "-c:a", "libvorbis", "-q:a", str(OGG_QUALITY)]
+    command += ["-af", f"volume={gain:.2f}dB", "-c:a", "libvorbis", "-q:a", str(quality)]
     # bitexact: no random stream serial number, so the same song gives the same file.
     run(command + ["-fflags", "+bitexact", "-flags:a", "+bitexact", str(output)])
 
 
+def layer_outputs(output, layers, instruments):
+    """The OGG file of each layer, next to the loop; refuse layers that cannot sum back to it."""
+    score.check_layers(layers, instruments)
+    if not layers:
+        return {}
+    for layer, names in layers.items():
+        # The name goes into a file name: lower case, so that two layers never share a file.
+        if not re.fullmatch(r"[a-z0-9_-]+", str(layer)):
+            raise ValueError(f"LAYERS: layer name {layer!r} must only use a-z, 0-9, _ and -")
+        if not names:
+            raise ValueError(f"LAYERS: layer {layer!r} has no instrument")
+    left_out = set(instruments).difference(*layers.values())
+    if left_out:
+        raise ValueError(f"LAYERS: instruments in no layer: {sorted(left_out)}")
+    path = Path(output)
+    return {layer: path.with_name(f"{path.stem}-{layer}.ogg").as_posix() for layer in layers}
+
+
 def render(project, song, soundfont, output):
-    """Write the loop and its licence entry if it passes the measurement; return its exit code."""
+    """Write the loop, its layers and their licence entries if all of them pass the measurement.
+
+    Return the exit code of the measurement.
+    """
     licence = soundfont_entry(project, soundfont)
     soundfont = project / soundfont
     if not soundfont.is_file():
@@ -103,12 +130,14 @@ def render(project, song, soundfont, output):
         module = runpy.run_path(str(path))
         midi = score.render(module["SONG"])
         gains = dict(module.get("MIX", {}))
+        layers = {name: list(part) for name, part in module.get("LAYERS", {}).items()}
     except Exception as error:
         raise ValueError(f"{song}: cannot load the song ({error!r})") from error
     instruments = [track.name for track in midi.tracks]
     unknown = gains.keys() - set(instruments)
     if unknown:
         raise ValueError(f"MIX: unknown instruments {sorted(unknown)}")
+    layer_files = layer_outputs(output, layers, instruments)
     targets = measure.load_targets()
     target = targets["categories"]["music"]["loudness_lufs"]
 
@@ -117,24 +146,41 @@ def render(project, song, soundfont, output):
         samples = round(midi.length * SAMPLE_RATE)
         stems = render_stems(midi, soundfont, folder)
         mixed, loop = folder / "mix.wav", folder / "loop.ogg"
-        mix(stems, [gains.get(name, 0) for name in instruments], samples, mixed)
+        levels = [gains.get(name, 0) for name in instruments]
+        mix(stems, levels, samples, mixed)
         loudness = measure.measure(mixed, False, targets)[0]["integrated loudness"]
-        encode(mixed, 0 if loudness is None else target - loudness, loop)
+        volume = 0 if loudness is None else target - loudness
+        quality = LAYERED_OGG_QUALITY if layer_files else OGG_QUALITY
+        encode(mixed, volume, loop, quality)
         code = measure.main([str(loop), "--category", "music", "--loop"])
         if code:
             return code
+        written = {output: loop}
+        for number, (layer, file) in enumerate(layer_files.items()):
+            part = [i for i, name in enumerate(instruments) if name in layers[layer]]
+            wav, ogg = folder / f"layer{number}.wav", folder / f"layer{number}.ogg"
+            mix([stems[i] for i in part], [levels[i] for i in part], samples, wav)
+            encode(wav, volume, ogg, quality)  # same gain as the loop: the layers sum to it
+            failures = list(measure.defects(*measure.measure(ogg, True, targets)))
+            for failure in failures:
+                print(f"FAIL layer {layer}: {failure}")
+            if failures:
+                return 1
+            written[file] = ogg
         (project / output).parent.mkdir(parents=True, exist_ok=True)
-        shutil.move(loop, project / output)
+        for file, ogg in written.items():
+            shutil.move(ogg, project / file)
 
-    licences.add(
-        project,
-        output,
-        "music",
-        licences.manifest_path(project, song),
-        licence["licence"],
-        licence.get("attribution", ""),
-        [soundfont],
-    )
+    for file in written:
+        licences.add(
+            project,
+            file,
+            "music",
+            licences.manifest_path(project, song),
+            licence["licence"],
+            licence.get("attribution", ""),
+            [soundfont],
+        )
     return 0
 
 
@@ -143,7 +189,7 @@ def main(argv=None):
     parser.add_argument("project", help="folder of the game project")
     relative = "absolute, or relative to the project folder"
     parser.add_argument(
-        "song", help=f"Python file that defines SONG, and optionally MIX; {relative}"
+        "song", help=f"Python file that defines SONG, and optionally MIX and LAYERS; {relative}"
     )
     parser.add_argument(
         "--soundfont",

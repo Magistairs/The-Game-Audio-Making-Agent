@@ -108,18 +108,23 @@ def measure(path, loop, targets):
     return result, clicks
 
 
-def defects(result, clicks, target, metric):
+def defects(result, clicks, target=None, metric=None):
+    """Without a target the file is a layer: quieter than the mix by design, and free to rest."""
     if result["true peak"] > MAX_TRUE_PEAK_DBTP:
         yield f"true peak: above {MAX_TRUE_PEAK_DBTP} dBTP"
-    loudness = result[metric]
-    if loudness is not None and abs(loudness - target["loudness_lufs"]) > LOUDNESS_TOLERANCE_LU:
-        yield (
-            f"loudness: more than {LOUDNESS_TOLERANCE_LU} LU "
-            f"from the target of {target['loudness_lufs']} LUFS"
-        )
-    for name in ("leading silence", "trailing silence"):
-        if result[name] > target["max_silence_s"]:
-            yield f"{name}: longer than {target['max_silence_s']} s"
+    if target is None:
+        if result["leading silence"] >= result["duration"]:
+            yield "silence: the whole file is silent"
+    else:
+        loudness = result[metric]
+        if loudness is not None and abs(loudness - target["loudness_lufs"]) > LOUDNESS_TOLERANCE_LU:
+            yield (
+                f"loudness: more than {LOUDNESS_TOLERANCE_LU} LU "
+                f"from the target of {target['loudness_lufs']} LUFS"
+            )
+        for name in ("leading silence", "trailing silence"):
+            if result[name] > target["max_silence_s"]:
+                yield f"{name}: longer than {target['max_silence_s']} s"
     if clicks:
         yield "loop seam: the jump from the last sample to the first clicks"
 

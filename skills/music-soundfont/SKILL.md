@@ -56,6 +56,13 @@ is missing, run the `setup` skill: never install or download anything.
    the stems are mixed, the mix is set to the music loudness target and encoded, then checked
    with `scripts/measure.py --category music --loop`.
 
+   **Layers**, only if the user wants loops the game can stack or fade: add a `LAYERS`
+   dictionary to the song (score format, *Layers*), with every instrument in one layer. The
+   render then also writes `<output name>-<layer>.ogg` next to the loop, each with its manifest
+   entry. A layer is checked for true peak, loop seam and total silence, not for loudness (it is
+   quieter than the loop by design). At hand-over ask the user to listen to the layers alone
+   and together.
+
 5. **Balance** with a `MIX` dictionary in the song file, the gain of an instrument in dB (0
    when absent): `MIX = {"drums": -3, "lead": 2}`.
 6. **Fix a failed check** (exit 1: nothing is written or recorded):

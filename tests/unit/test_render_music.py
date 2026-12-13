@@ -1,5 +1,11 @@
-"""The music render pipeline, with fakes for FluidSynth, ffmpeg and the measurement."""
+"""The music render pipeline, with fakes for FluidSynth, ffmpeg and the measurement.
 
+The layer sum test alone runs the real ffmpeg.
+"""
+
+import array
+import math
+import wave
 from pathlib import Path
 
 import mido
@@ -7,6 +13,7 @@ import pytest
 
 import licences
 import render_music
+import tools
 
 SONG = """
 SONG = {
@@ -85,6 +92,116 @@ def test_commands_and_outputs(monkeypatch, tmp_path, commands, measured):
             "attribution": "Someone",
             "soundfonts": ["font.sf2"],
         }
+
+
+LAYERED = """
+SONG = {
+    "tempo": 120,
+    "key": "C",
+    "instruments": {"lead": 73, "bass": 33, "drums": {"kit": 0}},
+    "sections": {"a": {"lead": [("C5", 4)], "bass": [("C2", 4)], "drums": [("kick", 4)]}},
+    "form": ["a"],
+}
+MIX = {"bass": -6, "drums": -3}
+LAYERS = {"base": ["bass", "drums"], "lead": ["lead"]}
+"""
+
+
+def write_stem(path, track):
+    """A swelling tone over the loop of 2 s, then a shorter one that is wrapped onto its start.
+
+    Smooth tones keep the Vorbis coding noise under -50 dBFS: real renders are above it (about
+    -35 dBFS). So this checks the gains, the alignment and the wrap, not the codec.
+    """
+    hertz = {"lead": 3000, "bass": 1000, "drums": 2000}[track]
+    swells = [math.sin(math.pi * i / 96000) ** 2 for i in range(96000)]
+    swells += [math.sin(math.pi * i / 24000) ** 2 for i in range(24000)]  # the tail
+    values = (0.3 * s * math.sin(2 * math.pi * hertz * i / 48000) for i, s in enumerate(swells))
+    with wave.open(str(path), "wb") as out:
+        out.setnchannels(1)
+        out.setsampwidth(2)
+        out.setframerate(48000)
+        out.writeframes(array.array("h", (round(v * 32767) for v in values)).tobytes())
+
+
+def decode(ogg):
+    wav = ogg.with_suffix(".wav")
+    render_music.run([tools.require("ffmpeg"), "-v", "error", "-i", str(ogg), str(wav)])
+    with wave.open(str(wav), "rb") as audio:
+        return array.array("h", audio.readframes(audio.getnframes()))
+
+
+def test_the_layers_sum_back_to_the_full_loop(monkeypatch, tmp_path):
+    """Real ffmpeg, so a missing one fails here by its name; only FluidSynth is faked."""
+    (tmp_path / "song.py").write_text(LAYERED, encoding="utf-8")
+    (tmp_path / "font.sf2").touch()
+    licences.add(tmp_path, "font.sf2", "soundfont", "a package", "MIT")
+    real_run, real_require = render_music.run, tools.require
+
+    def run(command):
+        if command[0] != "fluidsynth":
+            return real_run(command)
+        track = mido.MidiFile(command[-1]).tracks[1].name
+        write_stem(command[command.index("-F") + 1], track)
+
+    monkeypatch.setattr(render_music, "run", run)
+    monkeypatch.setattr(
+        tools, "require", lambda name: name if name == "fluidsynth" else real_require(name)
+    )
+
+    assert render_music.main([str(tmp_path), *ARGS]) == 0
+
+    names = ["loop.ogg", "loop-base.ogg", "loop-lead.ogg"]
+    entries = {e["path"] for e in licences.load(tmp_path)}
+    assert entries == {"font.sf2", *(f"assets/audio/{name}" for name in names)}
+    full, *layers = (decode(tmp_path / "assets/audio" / name) for name in names)
+    assert [len(samples) for samples in (full, *layers)] == [96000] * 3  # mono: one loop each
+    errors = [abs(sum(parts) - whole) for whole, *parts in zip(full, *layers)]
+    peak = 20 * math.log10(max(errors) / 32768 or 1e-9)
+    assert peak < -50, f"{peak:.1f} dBFS at sample {errors.index(max(errors))}"
+
+
+def test_a_failing_layer_leaves_the_project_unchanged(monkeypatch, tmp_path, capsys, commands):
+    licences.add(tmp_path, "font.sf2", "soundfont", "a package", "MIT")
+    (tmp_path / "song.py").write_text(LAYERED, encoding="utf-8")
+    manifest = (tmp_path / licences.MANIFEST).read_bytes()
+    layer = {"true peak": 0.0, "leading silence": 2.0, "duration": 2.0}
+    monkeypatch.setattr(render_music.measure, "main", lambda argv: 0)  # the full loop passes
+    monkeypatch.setattr(
+        render_music.measure,
+        "measure",
+        lambda path, loop, targets: (
+            (layer, True) if loop else ({"integrated loudness": -30.0}, False)
+        ),
+    )
+
+    assert render_music.main([".", *ARGS]) == 1
+
+    out = capsys.readouterr().out
+    for defect in ("true peak", "whole file is silent", "loop seam"):
+        assert defect in out
+    assert not (tmp_path / "assets").exists()
+    assert (tmp_path / licences.MANIFEST).read_bytes() == manifest
+
+
+@pytest.mark.parametrize(
+    "layers, message",
+    [
+        ('{"base": ["bass", "drums"]}', "instruments in no layer: ['lead']"),
+        ('{"base": ["bass", "drums", "lead"], "empty": []}', "layer 'empty' has no instrument"),
+        ('{"../x": ["bass", "drums", "lead"]}', "layer name '../x'"),
+        ('{"base": ["bass", "drums", "lead", "oboe"]}', "unknown instrument 'oboe'"),
+    ],
+)
+def test_refuses_layers_that_cannot_sum_back(tmp_path, capsys, commands, layers, message):
+    licences.add(tmp_path, "font.sf2", "soundfont", "a package", "MIT")
+    (tmp_path / "song.py").write_text(f"{LAYERED}LAYERS = {layers}\n", encoding="utf-8")
+
+    assert render_music.main([".", *ARGS]) == 2
+
+    assert message in capsys.readouterr().err
+    assert commands == ([], [])
+    assert not (tmp_path / "assets").exists()
 
 
 def test_missing_song_names_the_full_path(tmp_path, capsys, commands):
