@@ -93,6 +93,19 @@ MIDI file.
 MIX = {"drums": -3, "lead": 2}
 ```
 
+## Layers
+
+Next to `SONG`, the file may also define `LAYERS`: which instruments form which layer, as
+`{layer name: [instrument names]}`. The names are those of `SONG["instruments"]`. For
+[examples/night_walk.py](../examples/night_walk.py):
+
+```python
+LAYERS = {"base": ["keys", "bass"], "percussion": ["drums"], "lead": ["lead"]}
+```
+
+`scripts/score.py` refuses an unknown instrument and an instrument listed twice, in two layers
+or in the same one. `LAYERS` does not change the MIDI file.
+
 ## Variants
 
 Two options of `scripts/score.py` make a variant without editing the song. They may be
