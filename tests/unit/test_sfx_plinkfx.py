@@ -92,3 +92,38 @@ def test_peak_limit_blocks_the_target(tmp_path, monkeypatch, capsys):
     assert "volume=-0.30dB" in commands[2]
     assert "FAIL loudness" in capsys.readouterr().out
     assert list(tmp_path.iterdir()) == []
+
+
+@pytest.mark.parametrize("argv, expected", [(["--list"], ["plinkfx", "list"]), (["--list", "ui"], ["plinkfx", "list", "ui"])])
+def test_list_prints_the_catalogue(monkeypatch, capsys, argv, expected):
+    commands = []
+
+    def command(args, cwd, **kwargs):
+        commands.append((args, cwd))
+        return subprocess.CompletedProcess(args, 0, stdout="coin  ui  a coin\n", stderr="")
+
+    monkeypatch.setattr(tools, "require", lambda name: name)
+    monkeypatch.setattr(subprocess, "run", command)
+
+    assert sfx_plinkfx.main(argv) == 0
+    assert capsys.readouterr().out == "coin  ui  a coin\n"
+    [(args, cwd)] = commands
+    assert args == expected
+    assert cwd != str(Path.cwd())  # never the current folder: the Windows shim would run a node.exe from it
+
+
+def test_list_without_plinkfx_gives_the_install_line(monkeypatch, capsys):
+    def missing(name):
+        raise tools.MissingTool(f"{name} is not available. Install it with: npm ci")
+
+    monkeypatch.setattr(tools, "require", missing)
+
+    assert sfx_plinkfx.main(["--list"]) == 2
+    assert "Install it with" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("argv", [[], ["project"], ["project", "coin"], ["--list", "--category", "ui"], ["--list", "Bad;name"]])
+def test_arguments_rejected(tmp_path, argv):
+    with pytest.raises(SystemExit) as exit:
+        sfx_plinkfx.main(argv)
+    assert exit.value.code == 2
