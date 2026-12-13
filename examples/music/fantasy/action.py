@@ -2,7 +2,7 @@
 
 Galloping strings, a cello ostinato and timpani drive a horn theme, then a trumpet answer
 over choir and held horns. The last bar sits on G7 to lead back to C minor.
-Rendered to fantasy_battle.ogg through MuseScore_General (see audio-licences.json)."""
+Rendered to action.ogg through MuseScore_General (see audio-licences.json)."""
 
 CM = ("C4", "Eb4", "G4")
 AB = ("Ab3", "C4", "Eb4")
