@@ -83,6 +83,26 @@ def test_recipe_of_the_project(tmp_path, monkeypatch):
     ]
 
 
+def test_sound_of_another_source_is_only_replaced_on_request(tmp_path, monkeypatch, capsys):
+    commands = fake_tools(monkeypatch, CLEAN)
+    monkeypatch.setattr(measure, "main", lambda argv: 0)
+    (tmp_path / "coin.json").write_text('{"layers":[{}]}')
+    catalogue = [str(tmp_path), "coin", "--category", "impact"]
+    recipe = [str(tmp_path), "coin.json", "--category", "impact"]
+    manifest = tmp_path / "audio-licences.json"
+
+    assert sfx_plinkfx.main(catalogue) == 0
+    assert sfx_plinkfx.main(catalogue) == 0  # the same sound again
+    before, ran = manifest.read_text(), len(commands)
+
+    assert sfx_plinkfx.main(recipe) == 2
+    assert "plinkfx sound coin" in capsys.readouterr().err
+    assert (manifest.read_text(), len(commands)) == (before, ran)
+
+    assert sfx_plinkfx.main(recipe + ["--replace"]) == 0
+    assert [e["source"] for e in json.loads(manifest.read_text())["files"]] == ["coin.json", "coin.json"]
+
+
 def test_recipe_outside_the_project_is_refused(tmp_path, monkeypatch, capsys):
     commands = fake_tools(monkeypatch, CLEAN)
     project = tmp_path / "game"

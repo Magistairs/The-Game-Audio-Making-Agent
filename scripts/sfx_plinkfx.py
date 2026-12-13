@@ -93,12 +93,29 @@ def copy_recipe(project, recipe, folder):
     return name, file.relative_to(root).as_posix()
 
 
-def make(project, sound, category):
+def check_overwrite(project, name, source):
+    """Refuse to replace a sound of the project that the manifest records from another source."""
+    root = Path(project)
+    targets = [root / OUTPUT_DIR / (name + suffix) for suffix in (".wav", ".ogg")]
+    for entry in licences.load(project):
+        recorded = root / entry["path"]
+        # samefile, not the names: on Windows and macOS, Coin.wav is coin.wav.
+        if entry["source"] != source and recorded.exists():
+            if any(target.exists() and target.samefile(recorded) for target in targets):
+                raise ValueError(
+                    f"{entry['path']} already exists, from {entry['source']}: "
+                    "render a recipe under another name, or add --replace to overwrite it"
+                )
+
+
+def make(project, sound, category, replace=False):
     with tempfile.TemporaryDirectory() as folder:
         name, source = sound, f"plinkfx sound {sound}"
         if sound.endswith(".json"):
             name, source = copy_recipe(project, sound, folder)
             sound = name + ".json"
+        if not replace:
+            check_overwrite(project, name, source)
         wav, ogg = (Path(folder) / (name + suffix) for suffix in (".wav", ".ogg"))
         loop = json.loads(run("plinkfx", "show", sound, folder=folder)).get("loop")
         run("plinkfx", "render", sound, "-o", wav.name, folder=folder)
@@ -151,6 +168,7 @@ def main(argv=None):
         help="a sound of --list, or a recipe .json file (path relative to the project)",
     )
     parser.add_argument("--category", choices=CATEGORIES, help="loudness target (required to render)")
+    parser.add_argument("--replace", action="store_true", help="overwrite a sound that has another source")
     parser.add_argument(
         "--list", nargs="?", const="", type=lambda text: sound_name(text) if text else text,
         metavar="PLINKFX_CATEGORY", help="print the catalogue, or one plinkfx category of it, and exit",
@@ -167,7 +185,7 @@ def main(argv=None):
     try:
         if args.list is not None:
             return list_sounds(args.list)
-        return make(args.project, args.name, args.category)
+        return make(args.project, args.name, args.category, args.replace)
     # KeyError and TypeError: a manifest that is JSON but not in the manifest format.
     except (tools.MissingTool, ValueError, OSError, KeyError, TypeError) as error:
         print(repr(error) if isinstance(error, (KeyError, TypeError)) else error, file=sys.stderr)
