@@ -80,6 +80,21 @@ def section_lengths(song):
     return lengths
 
 
+def check_layers(layers, instruments):
+    """Refuse a LAYERS entry that names an unknown instrument or one already in a layer."""
+    owners = {}
+    for layer, names in layers.items():
+        for name in names:
+            if name not in instruments:
+                raise ValueError(f"LAYERS: layer {layer!r} names an unknown instrument {name!r}")
+            if name in owners:
+                raise ValueError(
+                    f"LAYERS: instrument {name!r} is listed twice, "
+                    f"in layer {owners[name]!r} and in layer {layer!r}"
+                )
+            owners[name] = layer
+
+
 def render(song, tempo_factor=1.0):
     """Return the mido.MidiFile of a song. The same input gives the same file."""
     if not tempo_factor > 0:
@@ -153,7 +168,9 @@ def main():
     parser.add_argument("-o", "--output", required=True, help="MIDI file to write")
     parser.add_argument("--tempo-factor", type=float, default=1.0, help="multiply the tempo")
     args = parser.parse_args()
-    render(runpy.run_path(args.song)["SONG"], args.tempo_factor).save(args.output)
+    module = runpy.run_path(args.song)
+    check_layers(module.get("LAYERS", {}), module["SONG"]["instruments"])
+    render(module["SONG"], args.tempo_factor).save(args.output)
 
 
 if __name__ == "__main__":
