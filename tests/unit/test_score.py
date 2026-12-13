@@ -1,3 +1,4 @@
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -26,7 +27,8 @@ SONG = {
 
 def render(song, out, *options):
     script = ROOT / "scripts" / "score.py"
-    subprocess.run([sys.executable, script, song, "-o", out, *options], check=True)
+    command = [sys.executable, script, song, "-o", out, *options]
+    subprocess.run(command, check=True, stderr=subprocess.PIPE)
     return out.read_bytes()
 
 
@@ -109,6 +111,31 @@ def test_a_velocity_out_of_range_fails_naming_where_it_is(velocity):
 def test_example_song_renders_to_identical_bytes(tmp_path):
     first = render(EXAMPLE, tmp_path / "first.mid")
     assert render(EXAMPLE, tmp_path / "second.mid") == first
+
+
+@pytest.mark.parametrize(
+    "layers, message",
+    [
+        ('{"base": ["bass", "banjo"]}', "unknown instrument 'banjo'"),
+        ('{"base": ["bass"], "top": ["lead", "bass"]}', "'bass'.*'base'.*'top'"),
+    ],
+)
+def test_a_bad_layer_fails_naming_the_instrument(tmp_path, layers, message):
+    song = tmp_path / "song.py"
+    song.write_text(f"{SONG}LAYERS = {layers}\n")
+    with pytest.raises(subprocess.CalledProcessError) as error:
+        render(song, tmp_path / "out.mid")
+
+    assert re.search(message, error.value.stderr.decode())
+    assert not (tmp_path / "out.mid").exists()
+
+
+def test_layers_do_not_change_the_midi_bytes(tmp_path):
+    song = tmp_path / "layered.py"
+    layers = 'LAYERS = {"base": ["keys", "bass"], "percussion": ["drums"], "lead": ["lead"]}'
+    song.write_text(f"{EXAMPLE.read_text()}\n{layers}\n")
+
+    assert render(song, tmp_path / "layered.mid") == render(EXAMPLE, tmp_path / "plain.mid")
 
 
 def test_tempo_factor_changes_the_tempo_without_editing_the_song(tmp_path):
