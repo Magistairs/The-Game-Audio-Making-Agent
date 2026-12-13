@@ -4,7 +4,7 @@ A [Claude Code](https://claude.com/claude-code) plugin that makes the audio of a
 effects and music loops, written into your project as ready-to-use OGG files, measured, and
 with their licence recorded.
 
-Listen to two loops that Claude wrote as code and rendered through the MuseScore_General
+Listen to three loops that Claude wrote as code and rendered through the MuseScore_General
 SoundFont ([licences](examples/audio-licences.json)):
 
 - [fantasy.ogg](https://github.com/Magistairs/The-Game-Making-Agent-Audio/raw/main/examples/fantasy.ogg):
@@ -12,6 +12,9 @@ SoundFont ([licences](examples/audio-licences.json)):
 - [action_rock.ogg](https://github.com/Magistairs/The-Game-Making-Agent-Audio/raw/main/examples/action_rock.ogg):
   a driving rock loop for an action game, with distorted guitars, bass, drums and a lead
   ([source](examples/action_rock.py)).
+- [fantasy_battle.ogg](https://github.com/Magistairs/The-Game-Making-Agent-Audio/raw/main/examples/fantasy_battle.ogg):
+  an orchestral battle loop for a fantasy RPG fight, with galloping strings, timpani, horns,
+  trumpet and choir ([source](examples/fantasy_battle.py)).
 
 > **Status: early (0.1).** Two processes work: synthesised sound effects and SoundFont music.
 > Linux and Windows. Expect changes.
