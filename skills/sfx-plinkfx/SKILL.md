@@ -9,18 +9,14 @@ Facts to choose this process: [sheet.md](sheet.md). It needs ffmpeg and the pinn
 if the script reports one missing, give the user the install line it prints and stop.
 
 1. Pick a sound by name. List the catalogue (name, plinkfx category, description), or one
-   category of it. Use this pinned copy, never `npx`, and run it from the plugin folder (on
-   Windows its shim would run a `node.exe` found in the current folder):
+   category of it (`python` instead of `python3` on Windows). The script runs the plugin's
+   pinned plinkfx: never use `npx` or another copy.
 
    ```sh
-   (cd "${CLAUDE_PLUGIN_ROOT}" && node_modules/.bin/plinkfx list [category])
+   python3 "${CLAUDE_PLUGIN_ROOT}/scripts/sfx_plinkfx.py" --list [category]
    ```
 
-   If that file does not exist, plinkfx is not installed: give the user this line and stop.
-
-   ```sh
-   npm ci --prefix "${CLAUDE_PLUGIN_ROOT}"
-   ```
+   If it says plinkfx is not available, give the user the install line it prints and stop.
 
 2. Render it into the game project (`python` instead of `python3` on Windows):
 

@@ -114,16 +114,34 @@ def sound_name(text):
     return text
 
 
+def list_sounds(category):
+    """Print the plinkfx catalogue (name, plinkfx category, description), or one category of it."""
+    with tempfile.TemporaryDirectory() as folder:
+        print(run("plinkfx", "list", *([category] if category else []), folder=folder), end="")
+    return 0
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("project", help="folder of the game project")
-    parser.add_argument("name", type=sound_name, help="a sound of 'plinkfx list'")
-    parser.add_argument("--category", required=True, choices=CATEGORIES)
+    parser.add_argument("project", nargs="?", help="folder of the game project")
+    parser.add_argument("name", nargs="?", type=sound_name, help="a sound of --list")
+    parser.add_argument("--category", choices=CATEGORIES, help="loudness target (required to render)")
+    parser.add_argument(
+        "--list", nargs="?", const="", type=lambda text: sound_name(text) if text else text,
+        metavar="PLINKFX_CATEGORY", help="print the catalogue, or one plinkfx category of it, and exit",
+    )
     args = parser.parse_args(argv)
-    if not Path(args.project).is_dir():
+    if args.list is not None:
+        if args.project or args.category:
+            parser.error("--list takes no project, sound or --category")
+    elif not (args.project and args.name and args.category):
+        parser.error("the project, the sound name and --category are required")
+    elif not Path(args.project).is_dir():
         parser.error(f"{args.project}: not a folder")
 
     try:
+        if args.list is not None:
+            return list_sounds(args.list)
         return make(args.project, args.name, args.category)
     # KeyError and TypeError: a manifest that is JSON but not in the manifest format.
     except (tools.MissingTool, ValueError, OSError, KeyError, TypeError) as error:
