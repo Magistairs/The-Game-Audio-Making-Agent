@@ -4,19 +4,59 @@ A [Claude Code](https://claude.com/claude-code) plugin that makes the audio of a
 effects and music loops, written into your project as ready-to-use OGG files, measured, and
 with their licence recorded.
 
-Listen to three loops that Claude wrote as code and rendered through the MuseScore_General
-SoundFont ([licences](examples/audio-licences.json)):
+## Listen: 8 styles, 3 moods each
 
-- [fantasy.ogg](https://github.com/Magistairs/The-Game-Making-Agent-Audio/raw/main/examples/fantasy.ogg):
-  a gentle fantasy loop for flute, harp, strings and horn ([source](examples/fantasy.py)).
-- [action_rock.ogg](https://github.com/Magistairs/The-Game-Making-Agent-Audio/raw/main/examples/action_rock.ogg):
-  a driving rock loop for an action game, with distorted guitars, bass, drums and a lead
-  ([source](examples/action_rock.py)).
-- [fantasy_battle.ogg](https://github.com/Magistairs/The-Game-Making-Agent-Audio/raw/main/examples/fantasy_battle.ogg):
-  an orchestral battle loop for a fantasy RPG fight, with galloping strings, timpani, horns,
-  trumpet and choir ([source](examples/fantasy_battle.py)).
+Every loop below was written as code by Claude and rendered by this plugin's `music-soundfont`
+process. **The request was only a genre and a use**: "music for a cozy sailing game: a calm
+loop, an epic one to break the monotony, and an action one for tense moments". Nobody wrote,
+chose or corrected a melody, an instrument, a tempo or a mix: Claude picked them all.
+**All 24 use one free General MIDI SoundFont**,
+MuseScore_General ([licences](examples/audio-licences.json)).
 
-And a sound effect from a plinkfx recipe of its own, CC0:
+In each style the three moods share a key, chords and a theme, so that a game can crossfade
+between them as the action changes: **calm** for exploration or menus, **epic** to break the
+monotony, **action** for a fight or a race against time.
+
+| Style | What was asked | Loops | Instruments Claude chose |
+|---|---|---|---|
+| **Fantasy** | a fantasy RPG: a gentle loop, then a battle | [calm](https://github.com/Magistairs/The-Game-Making-Agent-Audio/raw/main/examples/music/fantasy/calm.ogg) · [epic](https://github.com/Magistairs/The-Game-Making-Agent-Audio/raw/main/examples/music/fantasy/epic.ogg) · [action](https://github.com/Magistairs/The-Game-Making-Agent-Audio/raw/main/examples/music/fantasy/action.ogg) | flute, harp, strings, horns, trumpet, choir, timpani ([songs](examples/music/fantasy)) |
+| **Rock** | an action game | [calm](https://github.com/Magistairs/The-Game-Making-Agent-Audio/raw/main/examples/music/rock/calm.ogg) · [epic](https://github.com/Magistairs/The-Game-Making-Agent-Audio/raw/main/examples/music/rock/epic.ogg) · [action](https://github.com/Magistairs/The-Game-Making-Agent-Audio/raw/main/examples/music/rock/action.ogg) | acoustic, clean, overdriven and distorted guitars, bass, drums, strings ([songs](examples/music/rock)) |
+| **Synthwave** | a retro-futuristic neon brick breaker, "like the Tron films" | [calm](https://github.com/Magistairs/The-Game-Making-Agent-Audio/raw/main/examples/music/synthwave/calm.ogg) · [epic](https://github.com/Magistairs/The-Game-Making-Agent-Audio/raw/main/examples/music/synthwave/epic.ogg) · [action](https://github.com/Magistairs/The-Game-Making-Agent-Audio/raw/main/examples/music/synthwave/action.ogg) | saw lead, polysynth arpeggios, synth bass, synth strings, brass, electronic kit ([songs](examples/music/synthwave)) |
+| **Neo-noir synth** | a darker electro option for the same game, "like Blade Runner" | [calm](https://github.com/Magistairs/The-Game-Making-Agent-Audio/raw/main/examples/music/neo-noir/calm.ogg) · [epic](https://github.com/Magistairs/The-Game-Making-Agent-Audio/raw/main/examples/music/neo-noir/epic.ogg) · [action](https://github.com/Magistairs/The-Game-Making-Agent-Audio/raw/main/examples/music/neo-noir/action.ogg) | synth brass, sweep pad, bowed glass, synth bass, electric piano, 808 kit ([songs](examples/music/neo-noir)) |
+| **Darksynth sci-fi** | a dark sci-fi tower defense against insect swarms | [calm](https://github.com/Magistairs/The-Game-Making-Agent-Audio/raw/main/examples/music/darksynth-scifi/calm.ogg) · [epic](https://github.com/Magistairs/The-Game-Making-Agent-Audio/raw/main/examples/music/darksynth-scifi/epic.ogg) · [action](https://github.com/Magistairs/The-Game-Making-Agent-Audio/raw/main/examples/music/darksynth-scifi/action.ogg) | saw lead, halo pad, space voice, synth bass, synth brass, toms ([songs](examples/music/darksynth-scifi)) |
+| **Hybrid orchestral sci-fi** | the same game, an orchestral option to compare | [calm](https://github.com/Magistairs/The-Game-Making-Agent-Audio/raw/main/examples/music/orchestral-scifi/calm.ogg) · [epic](https://github.com/Magistairs/The-Game-Making-Agent-Audio/raw/main/examples/music/orchestral-scifi/epic.ogg) · [action](https://github.com/Magistairs/The-Game-Making-Agent-Audio/raw/main/examples/music/orchestral-scifi/action.ogg) | strings, brass, horns, choir, timpani, harp, synth bass ([songs](examples/music/orchestral-scifi)) |
+| **Cozy acoustic** | a cozy sailing adventure | [calm](https://github.com/Magistairs/The-Game-Making-Agent-Audio/raw/main/examples/music/cozy-acoustic/calm.ogg) · [epic](https://github.com/Magistairs/The-Game-Making-Agent-Audio/raw/main/examples/music/cozy-acoustic/epic.ogg) · [action](https://github.com/Magistairs/The-Game-Making-Agent-Audio/raw/main/examples/music/cozy-acoustic/action.ogg) | nylon guitar, flute, accordion, fiddle, strings, acoustic bass ([songs](examples/music/cozy-acoustic)) |
+| **Lo-fi ambient** | the same game, a lo-fi option to compare | [calm](https://github.com/Magistairs/The-Game-Making-Agent-Audio/raw/main/examples/music/lofi-ambient/calm.ogg) · [epic](https://github.com/Magistairs/The-Game-Making-Agent-Audio/raw/main/examples/music/lofi-ambient/epic.ogg) · [action](https://github.com/Magistairs/The-Game-Making-Agent-Audio/raw/main/examples/music/lofi-ambient/action.ogg) | electric piano, piano, vibraphone, warm pad, seashore, bass, laid-back drums ([songs](examples/music/lofi-ambient)) |
+
+This is the baseline, what you get from a few words. Read the next section to do better.
+
+### Get better results
+
+Each indication you give replaces a guess:
+
+- **References**: films, games or artists whose *style* you want ("the synths of Tron:
+  Legacy", "a sea shanty"). Claude takes the style, never the melody.
+- **Use in the game**: where it plays, how long the player stays there, what comes before
+  and after, and which moods must crossfade.
+- **Tempo and key**: a number of beats per minute ("around 140"), major or minor, "darker",
+  "brighter".
+- **Instruments**: name them, or forbid some ("no synths", "a solo cello", "only 8-bit
+  voices"). The General MIDI list has 128.
+- **Melody**: type a few notes (`E G A B`), give a rhythm, or ask for a variation of a
+  loop you liked. A theme of your own makes the music yours.
+- **Structure and length**: a longer loop repeats less (the action loops above last
+  25 to 37 seconds); ask for an intro, a break, a build-up.
+- **Mix**: after listening, "drums quieter", "more bass", "the arpeggio covers the theme".
+- **SoundFont**: the biggest change. One General MIDI SoundFont does everything correctly
+  but nothing like a dedicated one: its synths sound like a 1990s keyboard, its guitars are
+  thin. A SoundFont made for one style (analog synths, an orchestral library, a real guitar)
+  lifts every loop of that style. Check its licence: the music inherits it.
+
+Then listen and say what is wrong: the song is code, so every change is one more render.
+
+### And a sound effect
+
+From a plinkfx recipe of its own, CC0:
 [sword-clash.ogg](https://github.com/Magistairs/The-Game-Making-Agent-Audio/raw/main/examples/sword-clash.ogg),
 two blades ringing and scraping ([recipe](examples/sfx/sword-clash.json)).
 
@@ -157,7 +197,7 @@ python3 scripts/licences.py check <project>
 
 ## Licences
 
-The plugin's code is under the [MIT licence](LICENSE).
+The plugin is source-available: you may use and modify it, not redistribute it. See the [licence](LICENSE).
 
 The licence of the audio you make depends on the process: plinkfx sounds are CC0, and music
 takes the licence of the SoundFont it was rendered with. Some SoundFonts restrict the use of
