@@ -95,8 +95,11 @@ def check_layers(layers, instruments):
             owners[name] = layer
 
 
-def render(song, tempo_factor=1.0):
-    """Return the mido.MidiFile of a song. The same input gives the same file."""
+def render(song, tempo_factor=1.0, transpose=0):
+    """Return the mido.MidiFile of a song. The same input gives the same file.
+
+    `transpose` shifts every note but the drum kit's by that many semitones.
+    """
     if not tempo_factor > 0:
         raise ValueError("the tempo factor must be positive")
     # A melodic instrument is declared as its program or {"program": program}, a drum kit as
@@ -120,8 +123,10 @@ def render(song, tempo_factor=1.0):
     for instrument, spec in instruments.items():
         if instrument in kits:
             channel, program, number = DRUM_CHANNEL, spec["kit"], drum_number
+            shift = 0
         else:
             channel, program, number = next(melodic_channels), spec["program"], note_number
+            shift = transpose
         default_velocity = spec.get("velocity", DEFAULT_VELOCITY)
         check_velocity(default_velocity, f"instrument {instrument!r}")
         track = midi.add_track(instrument)
@@ -149,7 +154,12 @@ def render(song, tempo_factor=1.0):
                 end = start + exact(beats)
                 if pitch is not None:
                     names = [pitch] if isinstance(pitch, str) else pitch
-                    notes = [number(n) for n in names]
+                    notes = [number(n) + shift for n in names]
+                    if not all(0 <= note <= 127 for note in notes):
+                        raise ValueError(
+                            f"section {name!r}, instrument {instrument!r}: "
+                            f"a note is outside the MIDI range 0..127 (transposed by {shift})"
+                        )
                     for note in notes:
                         add("note_on", start, note, velocity)
                     for note in notes:
@@ -167,10 +177,13 @@ def main():
     parser.add_argument("song", help="Python file that defines SONG")
     parser.add_argument("-o", "--output", required=True, help="MIDI file to write")
     parser.add_argument("--tempo-factor", type=float, default=1.0, help="multiply the tempo")
+    parser.add_argument(
+        "--transpose", type=int, default=0, help="semitones to shift every note but the drums"
+    )
     args = parser.parse_args()
     module = runpy.run_path(args.song)
     check_layers(module.get("LAYERS", {}), module["SONG"]["instruments"])
-    render(module["SONG"], args.tempo_factor).save(args.output)
+    render(module["SONG"], args.tempo_factor, args.transpose).save(args.output)
 
 
 if __name__ == "__main__":
