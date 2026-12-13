@@ -8,6 +8,6 @@ A Claude Code plugin of processes that make a game's audio, mainly music (song a
 - Talk to the user in `fr`, question and button text included. Write documents, issues and PRs in `en`.
 - Keep features inside the current milestone.
 - Every change goes through an issue and a PR. Never push to `main`.
-- The plugin stands alone: nothing in this repository depends on or refers to another workflow plugin, except its family name ("The Game Making Agent: Audio", id `tgma-audio`) and the README's closing "Made with" credit line.
+- The plugin stands alone: nothing in this repository depends on or refers to another workflow plugin, except its family name ("The Game Making Agent: Audio", id `the-game-making-agent-audio`) and the README's closing "Made with" credit line.
 - Agents cannot listen: never claim a sound is good; every PR that changes audio asks the human to listen.
 - Stack, toolchain and pitfalls: [docs/design/stack.md](docs/design/stack.md).

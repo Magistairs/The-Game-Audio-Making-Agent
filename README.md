@@ -7,9 +7,9 @@ with their licence recorded.
 Listen to two loops that Claude wrote as code and rendered through the MuseScore_General
 SoundFont ([licences](examples/audio-licences.json)):
 
-- [fantasy.ogg](https://github.com/Magistairs/tgma-audio/raw/main/examples/fantasy.ogg):
+- [fantasy.ogg](https://github.com/Magistairs/The-Game-Making-Agent-Audio/raw/main/examples/fantasy.ogg):
   a gentle fantasy loop for flute, harp, strings and horn ([source](examples/fantasy.py)).
-- [action_rock.ogg](https://github.com/Magistairs/tgma-audio/raw/main/examples/action_rock.ogg):
+- [action_rock.ogg](https://github.com/Magistairs/The-Game-Making-Agent-Audio/raw/main/examples/action_rock.ogg):
   a driving rock loop for an action game, with distorted guitars, bass, drums and a lead
   ([source](examples/action_rock.py)).
 
@@ -52,8 +52,8 @@ What it does not do:
 In Claude Code:
 
 ```
-/plugin marketplace add Magistairs/tgma-audio
-/plugin install tgma-audio@tgma-audio
+/plugin marketplace add Magistairs/The-Game-Making-Agent-Audio
+/plugin install the-game-making-agent-audio@the-game-making-agent-audio
 ```
 
 Then install the tools the processes use. Python 3 and Node.js are needed in both cases.
