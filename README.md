@@ -16,6 +16,10 @@ SoundFont ([licences](examples/audio-licences.json)):
   an orchestral battle loop for a fantasy RPG fight, with galloping strings, timpani, horns,
   trumpet and choir ([source](examples/fantasy_battle.py)).
 
+And a sound effect from a plinkfx recipe of its own, CC0:
+[sword-clash.ogg](https://github.com/Magistairs/The-Game-Making-Agent-Audio/raw/main/examples/sword-clash.ogg),
+two blades ringing and scraping ([recipe](examples/sfx/sword-clash.json)).
+
 > **Status: early (0.1).** Two processes work: synthesised sound effects and SoundFont music.
 > Linux and Windows. Expect changes.
 
@@ -94,7 +98,8 @@ Open Claude Code in your game project and ask, in your own words:
    SoundFont must be recorded in the licence manifest before it is used: the skill asks you
    for its source, licence and credit, and records them when you agree.
 2. **"Add a coin pickup sound."** The `sfx-plinkfx` skill picks a sound from the plinkfx
-   catalogue and writes it to `assets/audio/` as WAV and OGG.
+   catalogue and writes it to `assets/audio/` as WAV and OGG. When none fits, it writes a
+   recipe of your project in `audio/sfx/` and changes it from what you hear.
 3. **"Make a short calm music loop for the village."** The `music-soundfont` skill chooses
    instruments from the style, writes the song as a Python file, and renders a measured OGG
    loop.
@@ -136,8 +141,9 @@ python3 scripts/setup_check.py <project>
 # List the plinkfx catalogue, or one of its categories
 python3 scripts/sfx_plinkfx.py --list [category]
 
-# Render a plinkfx sound effect into <project>/assets/audio/
-python3 scripts/sfx_plinkfx.py <project> <name> --category ui|impact
+# Render a plinkfx sound effect into <project>/assets/audio/: a catalogue name, or a recipe
+# .json file of the project (path relative to <project>)
+python3 scripts/sfx_plinkfx.py <project> <name or recipe.json> --category ui|impact
 
 # Render a song to an OGG loop
 python3 scripts/render_music.py <project> <song.py> --soundfont <file.sf2> -o <loop.ogg>

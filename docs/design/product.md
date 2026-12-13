@@ -97,12 +97,14 @@ Plus one shared measurement tool used by every process. SFX synthesis is not reb
 
 **Built so far (M1):**
 
-- **`sfx-plinkfx`** (`scripts/sfx_plinkfx.py`): renders a plinkfx catalogue sound by name to
+- **`sfx-plinkfx`** (`scripts/sfx_plinkfx.py`): renders a plinkfx catalogue sound by name, or
+  a recipe JSON file of the project, to
   WAV, corrects its gain and silence (no silence cut on a loop sound), encodes the OGG with
   ffmpeg, measures both against the `ui` or `impact` target (and the loop seam for a loop
   sound), then writes them to `assets/audio/` and records them as CC0-1.0 in the licence
   manifest. It never limits or compresses, so a peaky sound can still miss its targets: a
-  sound that fails is not written, and the skill offers another one.
+  sound that fails is not written, and the skill offers another one (or, for a recipe of the
+  project, a change to it).
 - **`music-soundfont`** (`skills/music-soundfont/`, `scripts/render_music.py`): the skill
   picks instruments from the requested style and writes the song. The script renders it to
   MIDI, then each instrument to a 32-bit float stem with FluidSynth. ffmpeg mixes the stems
