@@ -69,10 +69,15 @@ Anti-pillars:
 
 ## Interface
 
-- One skill per process (for example `sfx-synth`, `music-soundfont`), plus one entry skill
-  that picks a process from the sheets.
-- Scripts (pwsh or Python) render and measure. Sources (recipes, scores) and outputs live
-  in the project that uses the plugin (for example `audio/src/` and `assets/audio/`).
+- One skill per process (for example `sfx-plinkfx`, `music-soundfont`), each with its sheet
+  in `skills/<process>/sheet.md` (format: [process-sheet.md](../process-sheet.md)), plus one
+  entry skill that picks a process from the sheets (planned, not built yet).
+- A `setup` skill that checks the tools and SoundFonts of a project. It produces no audio, so
+  it is not a process and has no sheet.
+- Python scripts in `scripts/` render and measure (see [stack.md](stack.md)). Sources
+  (recipes, scores) and outputs live in the project that uses the plugin (for example
+  `audio/src/` and `assets/audio/`), with the licence manifest `audio-licences.json` at its
+  root ([licence-manifest.md](../licence-manifest.md)).
 - No agents and no hooks, so the context cost stays small.
 
 ## Main features
@@ -90,6 +95,35 @@ Planned processes (final scope):
 
 Plus one shared measurement tool used by every process. SFX synthesis is not rebuilt here: plinkfx already does it, with its own measurement, so this plugin's own work is the music.
 
+**Built so far (M1):**
+
+- **`sfx-plinkfx`** (`scripts/sfx_plinkfx.py`): renders a plinkfx catalogue sound by name to
+  WAV, corrects its gain and silence (no silence cut on a loop sound), encodes the OGG with
+  ffmpeg, measures both against the `ui` or `impact` target (and the loop seam for a loop
+  sound), then writes them to `assets/audio/` and records them as CC0-1.0 in the licence
+  manifest. It never limits or compresses, so a peaky sound can still miss its targets: a
+  sound that fails is not written, and the skill offers another one.
+- **`music-soundfont`** (`skills/music-soundfont/`, `scripts/render_music.py`): the skill
+  picks instruments from the requested style and writes the song. The script renders it to
+  MIDI, then each instrument to a 32-bit float stem with FluidSynth. ffmpeg mixes the stems
+  (gain per instrument from the song's `MIX`), wraps the tail that rings past the end back
+  onto the start of the loop and exports an OGG at the `music` loudness target. The loop is
+  measured, loop seam included, then written and recorded with the licence and attribution of
+  its SoundFont, which needs a licence entry first. No WAV is kept.
+- **Shared measurement tool** (`scripts/measure.py`, targets in
+  `scripts/measure_targets.json`): reports duration, sample and true peak, integrated
+  loudness, leading and trailing silence, and the loop seam jump. It fails on a true peak
+  above -1 dBTP, a loudness more than 2 LU from the category target (`ui` -20, `impact` -16,
+  `music` -18 LUFS; not checked under 400 ms), leading or trailing silence below -60 dBFS
+  longer than the category limit (0.1 s for SFX, 0.5 s for music), or a clicking loop seam.
+  Duration is reported, not checked.
+- **Score as code** (`scripts/score.py`, format in [score-format.md](../score-format.md)): a
+  Python `SONG` dictionary becomes a type 1 MIDI file, one track per instrument, with a
+  General MIDI drum kit on channel 10, velocity per instrument and per note, and a
+  `--tempo-factor` variant. This is the first step of the music process.
+- **Licence manifest** (`scripts/licences.py`): `add` and `check`.
+- **Setup** (`skills/setup`, `scripts/setup_check.py`): see *First use*.
+
 **Music process.** Claude writes the song as code. The code is rendered to MIDI, then each
 instrument is rendered through a soundfont, and a script mixes the stems and exports the
 song. The free baseline is FluidSynth for rendering and ffmpeg for mixing. Reaper is an
@@ -102,10 +136,22 @@ soundfonts and a scripted mix are below what a human produces in a DAW.
 
 ## First use
 
-Install the plugin, then run a setup skill. It checks the tools (FluidSynth, ffmpeg) and
-that at least one soundfont is installed, with its licence recorded, and says what is
-missing without installing anything. Then produce one SFX and one short loop. Target: a
-first result within 15 minutes, once the tools are installed.
+Install the plugin, then run the `setup` skill. It checks the tools (FluidSynth, ffmpeg, the
+pinned plinkfx), the Python package mido, and that at least one soundfont is installed (in
+the project's audio folders or the usual system folders) with its licence recorded. It
+prints one `ok` or `missing` line per item, with the Linux and Windows install lines for a
+missing one, and installs nothing. plinkfx normally comes with the plugin, since Claude Code
+installs its npm dependencies; a development checkout runs `npm ci` (see
+[stack.md](stack.md)).
+
+The recommended SoundFont is MuseScore_General. A SoundFont reached through several paths (a
+system link) is listed once, and one whose name has a shell or control character is skipped,
+to be renamed. For a SoundFont without a licence entry, the skill prints a record command
+with placeholders (no SoundFont name pasted into it), run only once the user has said where
+it comes from and agrees.
+
+Then produce one SFX and one short loop. Target: a first result within 15 minutes, once the
+tools are installed.
 
 ## Final scope
 
@@ -131,15 +177,22 @@ The rendered files fit any engine.
 
 ## Test strategy
 
-- Unit tests (pwsh and Python) for the measurement tool, the sheet check and the licence
-  manifest check.
+- Unit tests (Python, pytest) for the measurement tool, the sheet check, the licence
+  manifest check, score → MIDI, the setup check and the process scripts (external tools
+  faked). Details: [tests.md](tests.md).
 - Functional test: in an empty sample project, each process produces its output, and the
   output is measured against thresholds.
 - Listening is human, once per PR that touches sound.
 
 ## Invariants
 
-None yet.
+- A process writes a file into the project only after it passes the measurement; a failure
+  leaves the project unchanged.
+- Every file a process writes gets its entry in the licence manifest, with the SoundFonts it
+  used.
+- No skill or script installs a tool or downloads anything: they say what is missing and
+  give the install line.
+- The same score and options always give the same MIDI bytes; renders are deterministic.
 
 ## Non-goals
 
