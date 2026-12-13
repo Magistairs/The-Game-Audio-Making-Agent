@@ -210,6 +210,8 @@ Decisions (2026-12-13):
 - **Measurement:** the full mix is checked against the `music` target. Each layer keeps the
   mix gain and is checked only for true peak, silence and loop seam. A test checks that the
   layers sum back to the full mix.
+- **Sparse layers:** a layer is exempt from the leading and trailing silence limits of
+  `music`, but a layer that is entirely silent is refused.
 - **Variants:** the existing tempo factor, plus a transposed variant (a whole number of
   semitones, drums untouched). Other variants (re-orchestrated, stingers, transitions) stay
   out.
@@ -223,7 +225,8 @@ Exit criteria:
 1. In an empty sample project, the functional test (`pytest -m functional`) renders one song
    with at least 2 declared layers into the full loop and one OGG per layer. All of them have
    the same sample count, and each file passes the checks that the measurement decision above
-   gives it.
+   gives it. A layer is exempt from the leading and trailing silence limits of `music`, but
+   an entirely silent layer is refused.
 2. A unit test checks that the decoded layers, summed, match the full mix decoded from the
    same render within a tolerance stated in the test (placeholder: residual peak below
    -50 dBFS).
@@ -233,7 +236,10 @@ Exit criteria:
    its SoundFont.
 5. `music-adaptive` has a complete sheet: the sheet test passes, and Run mode says
    `unattended`.
-6. A failed measurement of any layer or variant leaves the project unchanged (unit test).
+6. A failed measurement of any layer or variant leaves the project unchanged (unit test). An
+   entirely silent layer is such a failure; leading or trailing silence in a layer is not.
+7. The same test project renders a transposed variant: a variant made with `--transpose`
+   leaves the drums unchanged and passes `measure.py --category music --loop`.
 
 ## Test strategy
 
