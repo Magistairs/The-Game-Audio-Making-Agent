@@ -1,6 +1,6 @@
 # The Game Making Agent: Audio — product design
 
-Current milestone: to be proposed for phase production
+Current milestone: M2, adaptive music (see [Second milestone](#second-milestone))
 
 ## Design status
 
@@ -56,7 +56,8 @@ Pillars, each checked by a test:
 1. **Every process has a complete sheet.** A test fails when a process lacks a sheet or
    leaves a criterion empty.
 2. **Every output is measured.** Each produced sound passes the automatic measurement
-   (duration, peak, loudness, silence, loop seam) before it is committed.
+   (duration, peak, loudness, silence, loop seam) before it is committed. A layer of an
+   adaptive set is not checked for loudness (see [Second milestone](#second-milestone)).
 3. **Licence is traced.** Each audio file and soundfont has its source and licence in a
    manifest, and a test checks it.
 
@@ -91,7 +92,7 @@ Planned processes (final scope):
 | SFX | BYOK generation | human step |
 | Music | Song as code → MIDI → one stem per instrument through soundfonts → scripted mix and export | unattended once tools and soundfonts are installed |
 | Music | Processing of BYOK or free tracks (loop cut, normalise) | unattended once files exist |
-| Music | Adaptive music (layers and variants from one score) | unattended |
+| Music | Adaptive music (`music-adaptive`: layers and variants from one score; current milestone, M2) | unattended |
 
 Plus one shared measurement tool used by every process. SFX synthesis is not rebuilt here: plinkfx already does it, with its own measurement, so this plugin's own work is the music.
 
@@ -191,8 +192,48 @@ The rendered files fit any engine.
 - In: the sheet format; the SFX process that drives plinkfx; the soundfont
   music process (FluidSynth and ffmpeg baseline) producing one loop; the shared
   measurement tool; the licence manifest; the setup skill.
-- Out: Reaper back-end, BYOK processes, adaptive music, any synth of our own.
+- Out: Reaper back-end, BYOK processes, adaptive music (M2, below), any synth of our own.
 - Proves all three pillars on two real processes, one SFX and one music.
+
+## Second milestone
+
+**M2: adaptive music.** Aligned layers and variants rendered from one score (epic #110). From
+one song file the user gets the full loop plus, on request, a set of layer loops (for example
+base, percussion, lead) and named variants. The layers share the full loop's length and loop
+point, so the game can cross-fade or stack them. A tempo variant changes the loop length, so
+it is a separate loop, not a layer.
+
+Decisions (2026-12-13):
+
+- **Structure:** a new process `music-adaptive`, with its own skill and sheet, that reuses
+  `scripts/render_music.py`.
+- **Measurement:** the full mix is checked against the `music` target. Each layer keeps the
+  mix gain and is checked only for true peak, silence and loop seam. A test checks that the
+  layers sum back to the full mix.
+- **Variants:** the existing tempo factor, plus a transposed variant (a whole number of
+  semitones, drums untouched). Other variants (re-orchestrated, stingers, transitions) stay
+  out.
+
+Out: the process picker (entry skill), the processing of recordings or tracks, BYOK
+generation, the Reaper back-end, and any runtime cross-fading or playback logic for the game
+(anti-pillar 2).
+
+Exit criteria:
+
+1. In an empty sample project, the functional test (`pytest -m functional`) renders one song
+   with at least 2 declared layers into the full loop and one OGG per layer. All of them have
+   the same sample count, and each file passes the checks that the measurement decision above
+   gives it.
+2. A unit test checks that the decoded layers, summed, match the full mix decoded from the
+   same render within a tolerance stated in the test (placeholder: residual peak below
+   -50 dBFS).
+3. The same test project renders a faster variant (tempo factor > 1) as its own loop, which
+   passes `measure.py --category music --loop`.
+4. `licences.py check` passes on the test project, with one entry per layer and variant naming
+   its SoundFont.
+5. `music-adaptive` has a complete sheet: the sheet test passes, and Run mode says
+   `unattended`.
+6. A failed measurement of any layer or variant leaves the project unchanged (unit test).
 
 ## Test strategy
 
