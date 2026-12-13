@@ -102,7 +102,9 @@ Plus one shared measurement tool used by every process. SFX synthesis is not reb
   ffmpeg, measures both against the `ui` or `impact` target (and the loop seam for a loop
   sound), then writes them to `assets/audio/` and records them as CC0-1.0 in the licence
   manifest. It never limits or compresses, so a peaky sound can still miss its targets: a
-  sound that fails is not written, and the skill offers another one.
+  sound that fails is not written, and the skill offers another one. `--list [category]`
+  prints the pinned plinkfx catalogue (name, category, description), so that an agent under a
+  command allowlist can pick a sound without running plinkfx itself.
 - **`music-soundfont`** (`skills/music-soundfont/`, `scripts/render_music.py`): the skill
   picks instruments from the requested style and writes the song. The script renders it to
   MIDI, then each instrument to a 32-bit float stem with FluidSynth. ffmpeg mixes the stems
@@ -123,6 +125,14 @@ Plus one shared measurement tool used by every process. SFX synthesis is not reb
   `--tempo-factor` variant. This is the first step of the music process.
 - **Licence manifest** (`scripts/licences.py`): `add` and `check`.
 - **Setup** (`skills/setup`, `scripts/setup_check.py`): see *First use*.
+- **Hand-over** (both process skills): the output is given as a clickable `file://` link and,
+  in an interactive session, the skill offers to play it with `ffplay`. The skill reports the
+  measured values and what to listen for, never a verdict. When the user hears clipping or
+  dropouts that the measurements do not show, `music-soundfont` first checks the file with
+  one ffmpeg command, since playback in a virtual machine often stutters.
+- **Examples** (`examples/`): three loops written as songs (`fantasy`, `fantasy_battle`,
+  `action_rock`), rendered through MuseScore_General, with their OGG files and their own
+  licence manifest. The README links to them.
 
 **Music process.** Claude writes the song as code. The code is rendered to MIDI, then each
 instrument is rendered through a soundfont, and a script mixes the stems and exports the
