@@ -8,9 +8,9 @@
       "attribution": "S. Christian Collins; Fluid (R3) by Frank Wen; VSCO 2 CE strings by Sam Gossner et al."
     },
     {
-      "path": "action_rock.ogg",
+      "path": "music/cozy-acoustic/action.ogg",
       "kind": "music",
-      "source": "action_rock.py",
+      "source": "music/cozy-acoustic/action.py",
       "licence": "MIT (parts PD or CC0)",
       "attribution": "S. Christian Collins; Fluid (R3) by Frank Wen; VSCO 2 CE strings by Sam Gossner et al.",
       "soundfonts": [
@@ -18,9 +18,9 @@
       ]
     },
     {
-      "path": "fantasy.ogg",
+      "path": "music/cozy-acoustic/calm.ogg",
       "kind": "music",
-      "source": "fantasy.py",
+      "source": "music/cozy-acoustic/calm.py",
       "licence": "MIT (parts PD or CC0)",
       "attribution": "S. Christian Collins; Fluid (R3) by Frank Wen; VSCO 2 CE strings by Sam Gossner et al.",
       "soundfonts": [
@@ -28,9 +28,219 @@
       ]
     },
     {
-      "path": "fantasy_battle.ogg",
+      "path": "music/cozy-acoustic/epic.ogg",
       "kind": "music",
-      "source": "fantasy_battle.py",
+      "source": "music/cozy-acoustic/epic.py",
+      "licence": "MIT (parts PD or CC0)",
+      "attribution": "S. Christian Collins; Fluid (R3) by Frank Wen; VSCO 2 CE strings by Sam Gossner et al.",
+      "soundfonts": [
+        "MuseScore_General_Full.sf2"
+      ]
+    },
+    {
+      "path": "music/darksynth-scifi/action.ogg",
+      "kind": "music",
+      "source": "music/darksynth-scifi/action.py",
+      "licence": "MIT (parts PD or CC0)",
+      "attribution": "S. Christian Collins; Fluid (R3) by Frank Wen; VSCO 2 CE strings by Sam Gossner et al.",
+      "soundfonts": [
+        "MuseScore_General_Full.sf2"
+      ]
+    },
+    {
+      "path": "music/darksynth-scifi/calm.ogg",
+      "kind": "music",
+      "source": "music/darksynth-scifi/calm.py",
+      "licence": "MIT (parts PD or CC0)",
+      "attribution": "S. Christian Collins; Fluid (R3) by Frank Wen; VSCO 2 CE strings by Sam Gossner et al.",
+      "soundfonts": [
+        "MuseScore_General_Full.sf2"
+      ]
+    },
+    {
+      "path": "music/darksynth-scifi/epic.ogg",
+      "kind": "music",
+      "source": "music/darksynth-scifi/epic.py",
+      "licence": "MIT (parts PD or CC0)",
+      "attribution": "S. Christian Collins; Fluid (R3) by Frank Wen; VSCO 2 CE strings by Sam Gossner et al.",
+      "soundfonts": [
+        "MuseScore_General_Full.sf2"
+      ]
+    },
+    {
+      "path": "music/fantasy/action.ogg",
+      "kind": "music",
+      "source": "music/fantasy/action.py",
+      "licence": "MIT (parts PD or CC0)",
+      "attribution": "S. Christian Collins; Fluid (R3) by Frank Wen; VSCO 2 CE strings by Sam Gossner et al.",
+      "soundfonts": [
+        "MuseScore_General_Full.sf2"
+      ]
+    },
+    {
+      "path": "music/fantasy/calm.ogg",
+      "kind": "music",
+      "source": "music/fantasy/calm.py",
+      "licence": "MIT (parts PD or CC0)",
+      "attribution": "S. Christian Collins; Fluid (R3) by Frank Wen; VSCO 2 CE strings by Sam Gossner et al.",
+      "soundfonts": [
+        "MuseScore_General_Full.sf2"
+      ]
+    },
+    {
+      "path": "music/fantasy/epic.ogg",
+      "kind": "music",
+      "source": "music/fantasy/epic.py",
+      "licence": "MIT (parts PD or CC0)",
+      "attribution": "S. Christian Collins; Fluid (R3) by Frank Wen; VSCO 2 CE strings by Sam Gossner et al.",
+      "soundfonts": [
+        "MuseScore_General_Full.sf2"
+      ]
+    },
+    {
+      "path": "music/lofi-ambient/action.ogg",
+      "kind": "music",
+      "source": "music/lofi-ambient/action.py",
+      "licence": "MIT (parts PD or CC0)",
+      "attribution": "S. Christian Collins; Fluid (R3) by Frank Wen; VSCO 2 CE strings by Sam Gossner et al.",
+      "soundfonts": [
+        "MuseScore_General_Full.sf2"
+      ]
+    },
+    {
+      "path": "music/lofi-ambient/calm.ogg",
+      "kind": "music",
+      "source": "music/lofi-ambient/calm.py",
+      "licence": "MIT (parts PD or CC0)",
+      "attribution": "S. Christian Collins; Fluid (R3) by Frank Wen; VSCO 2 CE strings by Sam Gossner et al.",
+      "soundfonts": [
+        "MuseScore_General_Full.sf2"
+      ]
+    },
+    {
+      "path": "music/lofi-ambient/epic.ogg",
+      "kind": "music",
+      "source": "music/lofi-ambient/epic.py",
+      "licence": "MIT (parts PD or CC0)",
+      "attribution": "S. Christian Collins; Fluid (R3) by Frank Wen; VSCO 2 CE strings by Sam Gossner et al.",
+      "soundfonts": [
+        "MuseScore_General_Full.sf2"
+      ]
+    },
+    {
+      "path": "music/neo-noir/action.ogg",
+      "kind": "music",
+      "source": "music/neo-noir/action.py",
+      "licence": "MIT (parts PD or CC0)",
+      "attribution": "S. Christian Collins; Fluid (R3) by Frank Wen; VSCO 2 CE strings by Sam Gossner et al.",
+      "soundfonts": [
+        "MuseScore_General_Full.sf2"
+      ]
+    },
+    {
+      "path": "music/neo-noir/calm.ogg",
+      "kind": "music",
+      "source": "music/neo-noir/calm.py",
+      "licence": "MIT (parts PD or CC0)",
+      "attribution": "S. Christian Collins; Fluid (R3) by Frank Wen; VSCO 2 CE strings by Sam Gossner et al.",
+      "soundfonts": [
+        "MuseScore_General_Full.sf2"
+      ]
+    },
+    {
+      "path": "music/neo-noir/epic.ogg",
+      "kind": "music",
+      "source": "music/neo-noir/epic.py",
+      "licence": "MIT (parts PD or CC0)",
+      "attribution": "S. Christian Collins; Fluid (R3) by Frank Wen; VSCO 2 CE strings by Sam Gossner et al.",
+      "soundfonts": [
+        "MuseScore_General_Full.sf2"
+      ]
+    },
+    {
+      "path": "music/orchestral-scifi/action.ogg",
+      "kind": "music",
+      "source": "music/orchestral-scifi/action.py",
+      "licence": "MIT (parts PD or CC0)",
+      "attribution": "S. Christian Collins; Fluid (R3) by Frank Wen; VSCO 2 CE strings by Sam Gossner et al.",
+      "soundfonts": [
+        "MuseScore_General_Full.sf2"
+      ]
+    },
+    {
+      "path": "music/orchestral-scifi/calm.ogg",
+      "kind": "music",
+      "source": "music/orchestral-scifi/calm.py",
+      "licence": "MIT (parts PD or CC0)",
+      "attribution": "S. Christian Collins; Fluid (R3) by Frank Wen; VSCO 2 CE strings by Sam Gossner et al.",
+      "soundfonts": [
+        "MuseScore_General_Full.sf2"
+      ]
+    },
+    {
+      "path": "music/orchestral-scifi/epic.ogg",
+      "kind": "music",
+      "source": "music/orchestral-scifi/epic.py",
+      "licence": "MIT (parts PD or CC0)",
+      "attribution": "S. Christian Collins; Fluid (R3) by Frank Wen; VSCO 2 CE strings by Sam Gossner et al.",
+      "soundfonts": [
+        "MuseScore_General_Full.sf2"
+      ]
+    },
+    {
+      "path": "music/rock/action.ogg",
+      "kind": "music",
+      "source": "music/rock/action.py",
+      "licence": "MIT (parts PD or CC0)",
+      "attribution": "S. Christian Collins; Fluid (R3) by Frank Wen; VSCO 2 CE strings by Sam Gossner et al.",
+      "soundfonts": [
+        "MuseScore_General_Full.sf2"
+      ]
+    },
+    {
+      "path": "music/rock/calm.ogg",
+      "kind": "music",
+      "source": "music/rock/calm.py",
+      "licence": "MIT (parts PD or CC0)",
+      "attribution": "S. Christian Collins; Fluid (R3) by Frank Wen; VSCO 2 CE strings by Sam Gossner et al.",
+      "soundfonts": [
+        "MuseScore_General_Full.sf2"
+      ]
+    },
+    {
+      "path": "music/rock/epic.ogg",
+      "kind": "music",
+      "source": "music/rock/epic.py",
+      "licence": "MIT (parts PD or CC0)",
+      "attribution": "S. Christian Collins; Fluid (R3) by Frank Wen; VSCO 2 CE strings by Sam Gossner et al.",
+      "soundfonts": [
+        "MuseScore_General_Full.sf2"
+      ]
+    },
+    {
+      "path": "music/synthwave/action.ogg",
+      "kind": "music",
+      "source": "music/synthwave/action.py",
+      "licence": "MIT (parts PD or CC0)",
+      "attribution": "S. Christian Collins; Fluid (R3) by Frank Wen; VSCO 2 CE strings by Sam Gossner et al.",
+      "soundfonts": [
+        "MuseScore_General_Full.sf2"
+      ]
+    },
+    {
+      "path": "music/synthwave/calm.ogg",
+      "kind": "music",
+      "source": "music/synthwave/calm.py",
+      "licence": "MIT (parts PD or CC0)",
+      "attribution": "S. Christian Collins; Fluid (R3) by Frank Wen; VSCO 2 CE strings by Sam Gossner et al.",
+      "soundfonts": [
+        "MuseScore_General_Full.sf2"
+      ]
+    },
+    {
+      "path": "music/synthwave/epic.ogg",
+      "kind": "music",
+      "source": "music/synthwave/epic.py",
       "licence": "MIT (parts PD or CC0)",
       "attribution": "S. Christian Collins; Fluid (R3) by Frank Wen; VSCO 2 CE strings by Sam Gossner et al.",
       "soundfonts": [

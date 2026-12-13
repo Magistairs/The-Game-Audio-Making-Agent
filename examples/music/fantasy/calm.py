@@ -1,6 +1,6 @@
 """Example song: a gentle D minor fantasy loop for flute, harp, strings, cello and horn. Format: docs/score-format.md.
 
-Rendered to fantasy.ogg through MuseScore_General (see audio-licences.json)."""
+Rendered to calm.ogg through MuseScore_General (see audio-licences.json)."""
 
 DM = ("D3", "F3", "A3")
 BB = ("Bb2", "D3", "F3")
