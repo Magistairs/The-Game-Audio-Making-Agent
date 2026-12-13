@@ -86,8 +86,11 @@ Renders are deterministic: fixed seeds, fixed SoundFont, fixed sample rate.
 - `plinkfx render` writes WAV only (`export` writes whole categories): encode the OGG of one
   sound with ffmpeg.
 - plinkfx levels its sounds on its own momentary loudness targets and keeps quiet reverb
-  tails: `sfx_plinkfx.py` corrects gain and silence before `measure.py`. It never limits or
-  compresses, so a peaky sound (`explosion` as `impact`) can still miss its loudness target.
+  tails: `sfx_plinkfx.py` corrects gain and silence before `measure.py`.
+- One-shot `ui` and `impact` sounds are levelled on their maximum momentary loudness (BS.1770,
+  400 ms window; integrated loudness mostly measures the decay of a short hit), `music` and
+  loops on integrated loudness. Nothing limits or compresses, so a very short transient
+  (`step-metal` as `impact`) can still be held by the true peak limit under its target.
 - The Vorbis encoder can move the true peak and the silence of a WAV a little: leave a margin
   under the limits before encoding.
 - FluidSynth needs `-ni` (no shell, no MIDI input) and `-F <file>` to render to a file
@@ -96,5 +99,5 @@ Renders are deterministic: fixed seeds, fixed SoundFont, fixed sample rate.
   raised to the loudness target: render with `-O float`.
 - A loop cut at the end of the song loses what still rings there and clicks: render past the
   end (a later `end_of_track`) and mix that tail back onto the start.
-- ffmpeg `ebur128` gives no integrated loudness under 400 ms (it reports -70 LUFS): do not pad
+- ffmpeg `ebur128` gives no loudness under 400 ms (integrated reports -70 LUFS): do not pad
   short sounds, skip the loudness check under 400 ms (true peak and silence still apply).
