@@ -98,10 +98,18 @@ Plus one shared measurement tool used by every process. SFX synthesis is not reb
 **Built so far (M1):**
 
 - **`sfx-plinkfx`** (`scripts/sfx_plinkfx.py`): renders a plinkfx catalogue sound by name to
-  WAV, encodes the OGG with ffmpeg, measures both against the `ui` or `impact` target (and
-  the loop seam for a plinkfx loop sound), then writes them to `assets/audio/` and records
-  them as CC0-1.0 in the licence manifest. A sound that fails is not written: some catalogue
-  sounds miss the targets, and the skill offers another sound instead of processing it.
+  WAV, corrects its gain and silence (no silence cut on a loop sound), encodes the OGG with
+  ffmpeg, measures both against the `ui` or `impact` target (and the loop seam for a loop
+  sound), then writes them to `assets/audio/` and records them as CC0-1.0 in the licence
+  manifest. It never limits or compresses, so a peaky sound can still miss its targets: a
+  sound that fails is not written, and the skill offers another one.
+- **`music-soundfont`** (`skills/music-soundfont/`, `scripts/render_music.py`): the skill
+  picks instruments from the requested style and writes the song. The script renders it to
+  MIDI, then each instrument to a 32-bit float stem with FluidSynth. ffmpeg mixes the stems
+  (gain per instrument from the song's `MIX`), wraps the tail that rings past the end back
+  onto the start of the loop and exports an OGG at the `music` loudness target. The loop is
+  measured, loop seam included, then written and recorded with the licence and attribution of
+  its SoundFont, which needs a licence entry first. No WAV is kept.
 - **Shared measurement tool** (`scripts/measure.py`, targets in
   `scripts/measure_targets.json`): reports duration, sample and true peak, integrated
   loudness, leading and trailing silence, and the loop seam jump. It fails on a true peak
@@ -112,8 +120,7 @@ Plus one shared measurement tool used by every process. SFX synthesis is not reb
 - **Score as code** (`scripts/score.py`, format in [score-format.md](../score-format.md)): a
   Python `SONG` dictionary becomes a type 1 MIDI file, one track per instrument, with a
   General MIDI drum kit on channel 10, velocity per instrument and per note, and a
-  `--tempo-factor` variant. This is the first step of the music process; the SoundFont
-  rendering, the mix and the export are not built yet.
+  `--tempo-factor` variant. This is the first step of the music process.
 - **Licence manifest** (`scripts/licences.py`): `add` and `check`.
 - **Setup** (`skills/setup`, `scripts/setup_check.py`): see *First use*.
 
@@ -132,10 +139,19 @@ soundfonts and a scripted mix are below what a human produces in a DAW.
 Install the plugin, then run the `setup` skill. It checks the tools (FluidSynth, ffmpeg, the
 pinned plinkfx), the Python package mido, and that at least one soundfont is installed (in
 the project's audio folders or the usual system folders) with its licence recorded. It
-prints one `ok` or `missing` line per item with the Linux and Windows install lines, and
-installs nothing. For a SoundFont without a licence entry it prints the command that records
-it, run only once the user has said where it comes from. Then produce one SFX and one short loop. Target: a
-first result within 15 minutes, once the tools are installed.
+prints one `ok` or `missing` line per item, with the Linux and Windows install lines for a
+missing one, and installs nothing. plinkfx normally comes with the plugin, since Claude Code
+installs its npm dependencies; a development checkout runs `npm ci` (see
+[stack.md](stack.md)).
+
+The recommended SoundFont is MuseScore_General. A SoundFont reached through several paths (a
+system link) is listed once, and one whose name has a shell or control character is skipped,
+to be renamed. For a SoundFont without a licence entry, the skill prints a record command
+with placeholders (no SoundFont name pasted into it), run only once the user has said where
+it comes from and agrees.
+
+Then produce one SFX and one short loop. Target: a first result within 15 minutes, once the
+tools are installed.
 
 ## Final scope
 
