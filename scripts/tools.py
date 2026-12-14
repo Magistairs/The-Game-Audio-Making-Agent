@@ -12,6 +12,7 @@ PLINKFX_DIR = PLUGIN_ROOT / "node_modules" / ".bin"
 INSTALL_LINES = {
     "fluidsynth": ("sudo apt install fluidsynth", "winget install FluidSynth.FluidSynth"),
     "ffmpeg": ("sudo apt install ffmpeg", "winget install Gyan.FFmpeg"),
+    "node": ("sudo apt install nodejs npm", "winget install OpenJS.NodeJS.LTS"),
     "plinkfx": (f'npm ci --prefix "{PLUGIN_ROOT}"',) * 2,
     "mido": ("sudo apt install python3-mido", "python -m pip install mido"),
     "soundfont": (

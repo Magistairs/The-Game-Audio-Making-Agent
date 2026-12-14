@@ -156,8 +156,8 @@ soundfonts and a scripted mix are below what a human produces in a DAW.
 
 ## First use
 
-Install the plugin, then run the `setup` skill. It checks the tools (FluidSynth, ffmpeg, the
-pinned plinkfx), the Python package mido, and that at least one soundfont is installed (in
+Install the plugin, then run the `setup` skill. It checks the tools (FluidSynth, ffmpeg,
+Node.js, the pinned plinkfx), the Python package mido, and that at least one soundfont is installed (in
 the project's audio folders or the usual system folders) with its licence recorded. It
 prints one `ok` or `missing` line per item, with the Linux and Windows install lines for a
 missing one, and installs nothing. plinkfx normally comes with the plugin, since Claude Code

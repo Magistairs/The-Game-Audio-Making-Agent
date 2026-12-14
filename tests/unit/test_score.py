@@ -100,6 +100,67 @@ def test_velocity_is_80_unless_the_instrument_or_the_note_sets_it():
     ]
 
 
+@pytest.mark.parametrize(
+    "changes, message",
+    [
+        (None, "SONG must be a dictionary, not list"),
+        ({"tempo": ..., "form": ...}, "SONG is missing: 'tempo', 'form'"),
+        ({"tempo": 0}, r"SONG\['tempo'\] must be a positive number.*, not 0"),
+        ({"tempo": -90}, r"SONG\['tempo'\] .*not -90"),
+        ({"tempo": "fast"}, r"SONG\['tempo'\] .*not 'fast'"),
+        ({"tempo": float("nan")}, r"SONG\['tempo'\] .*not nan"),
+        ({"instruments": {}}, r"SONG\['instruments'\] must be a non-empty dictionary"),
+        ({"instruments": ["lead"]}, r"SONG\['instruments'\] must be a non-empty dictionary"),
+        ({"sections": {}}, r"SONG\['sections'\] must be a non-empty dictionary"),
+        ({"sections": []}, r"SONG\['sections'\] must be a non-empty dictionary"),
+        ({"form": []}, r"SONG\['form'\] must be a non-empty list"),
+        ({"form": ["a", "chorus"]}, r"SONG\['form'\]: unknown section 'chorus'.*'a'"),
+        ({"form": [["a"]]}, r"SONG\['form'\]: unknown section \['a'\].*'a'"),
+    ],
+)
+def test_a_structural_mistake_fails_naming_it(changes, message):
+    song = drum_song([("kick", 1)])
+    if changes is None:
+        song = [song]
+    else:
+        song.update(changes)
+        song = {key: value for key, value in song.items() if value is not ...}
+    with pytest.raises(ValueError, match=message):
+        score.render(song)
+
+
+@pytest.mark.parametrize(
+    "source, message",
+    [
+        ("TUNE = {}", "defines no SONG"),
+        ("SONG = {}", "SONG is missing: 'tempo', 'key', 'instruments', 'sections', 'form'"),
+        ("raise ValueError('two\\nlines')", "two lines"),
+        (None, "cannot read the song file"),
+    ],
+)
+def test_the_command_reports_a_bad_song_in_one_line(tmp_path, source, message):
+    song = tmp_path / "song.py"
+    if source is not None:
+        song.write_text(source)
+    with pytest.raises(subprocess.CalledProcessError) as error:
+        render(song, tmp_path / "out.mid")
+
+    assert error.value.returncode == 2
+    [line] = error.value.stderr.decode().splitlines()
+    assert line.startswith(f"{song}: {message}")
+    assert not (tmp_path / "out.mid").exists()
+
+
+def test_the_command_keeps_the_traceback_of_the_song_code(tmp_path):
+    song = tmp_path / "song.py"
+    song.write_text("open('no-such-data-file')")
+    with pytest.raises(subprocess.CalledProcessError) as error:
+        render(song, tmp_path / "out.mid")
+
+    assert "Traceback" in error.value.stderr.decode()
+    assert "FileNotFoundError" in error.value.stderr.decode()
+
+
 @pytest.mark.parametrize("velocity", [0, 128])
 def test_a_velocity_out_of_range_fails_naming_where_it_is(velocity):
     with pytest.raises(ValueError, match="section 'a', instrument 'drums': velocity.*1 to 127"):

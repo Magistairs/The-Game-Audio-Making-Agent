@@ -1,12 +1,16 @@
 """Render a song module to MIDI, one track per instrument. Format: docs/score-format.md."""
 
 import argparse
+import math
+import numbers
 import re
 import runpy
+import sys
 from fractions import Fraction
 
 import mido
 
+REQUIRED_KEYS = ("tempo", "key", "instruments", "sections", "form")
 TICKS_PER_BEAT = 480
 DEFAULT_VELOCITY = 80
 # Channel 10 (index 9) is percussion in General MIDI: only the drum kit uses it.
@@ -66,6 +70,30 @@ def check_velocity(velocity, where):
         raise ValueError(f"{where}: velocity must be a whole number from 1 to 127, not {velocity!r}")
 
 
+def check_structure(song):
+    """Refuse a SONG whose keys cannot be read, naming the key or the value to fix."""
+    if not isinstance(song, dict):
+        raise ValueError(f"SONG must be a dictionary, not {type(song).__name__}")
+    missing = [repr(key) for key in REQUIRED_KEYS if key not in song]
+    if missing:
+        raise ValueError(f"SONG is missing: {', '.join(missing)}")
+    tempo = song["tempo"]
+    if not (isinstance(tempo, numbers.Real) and 0 < tempo < math.inf):
+        raise ValueError(
+            f"SONG['tempo'] must be a positive number of beats per minute, not {tempo!r}"
+        )
+    for key in ("instruments", "sections"):
+        if not (isinstance(song[key], dict) and song[key]):
+            raise ValueError(f"SONG[{key!r}] must be a non-empty dictionary")
+    if not (isinstance(song["form"], (list, tuple)) and song["form"]):
+        raise ValueError("SONG['form'] must be a non-empty list of section names")
+    names = list(song["sections"])  # a list: a nested list in the form cannot be hashed
+    for name in song["form"]:
+        if name not in names:
+            known = ", ".join(map(repr, names))
+            raise ValueError(f"SONG['form']: unknown section {name!r}, the sections are {known}")
+
+
 def section_lengths(song):
     lengths = {}
     for name, patterns in song["sections"].items():
@@ -102,6 +130,7 @@ def render(song, tempo_factor=1.0, transpose=0):
     """
     if not tempo_factor > 0:
         raise ValueError("the tempo factor must be positive")
+    check_structure(song)
     # A melodic instrument is declared as its program or {"program": program}, a drum kit as
     # {"kit": program}; both dictionaries may also set a "velocity".
     instruments = {
@@ -181,10 +210,22 @@ def main():
         "--transpose", type=int, default=0, help="semitones to shift every note but the drums"
     )
     args = parser.parse_args()
-    module = runpy.run_path(args.song)
-    check_layers(module.get("LAYERS", {}), module["SONG"]["instruments"])
-    render(module["SONG"], args.tempo_factor, args.transpose).save(args.output)
+    try:
+        # Opened apart from the run: an OSError of the song's own code keeps its traceback.
+        try:
+            open(args.song, "rb").close()
+        except OSError as error:
+            raise ValueError(f"cannot read the song file ({error.strerror})") from None
+        module = runpy.run_path(args.song)
+        if "SONG" not in module:
+            raise ValueError("defines no SONG")
+        midi = render(module["SONG"], args.tempo_factor, args.transpose)
+        check_layers(module.get("LAYERS", {}), module["SONG"]["instruments"])
+    except ValueError as error:
+        print(f"{args.song}: {' '.join(str(error).splitlines())}", file=sys.stderr)
+        return 2
+    midi.save(args.output)
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

@@ -137,6 +137,26 @@ the MIDI range 0..127 is an error that names the instrument, and no file is writ
 python3 scripts/score.py examples/night_walk.py -o night_walk_low.mid --transpose -3
 ```
 
+## Errors
+
+A mistake in the structure of the song gives one sentence. `scripts/score.py` and
+`scripts/render_music.py` print it after the file name, as `<file>: <message>`, and exit 2.
+
+| Message | Fix |
+|---|---|
+| `defines no SONG` | define the dictionary `SONG` in the file |
+| `SONG must be a dictionary, not <type>` | make `SONG` a dictionary |
+| `SONG is missing: <keys>` | add every [key](#keys-of-song) listed |
+| `SONG['tempo'] must be a positive number of beats per minute, not <value>` | set a number above 0 |
+| `SONG['instruments'] must be a non-empty dictionary` | declare at least one instrument |
+| `SONG['sections'] must be a non-empty dictionary` | define at least one section |
+| `SONG['form'] must be a non-empty list of section names` | list the sections to play |
+| `SONG['form']: unknown section <name>, the sections are <names>` | fix the name in `form`, or add the section |
+
+`scripts/score.py` also prints `<file>: cannot read the song file (<reason>)` for a missing or
+unreadable file. Any other exception raised by the code of the song keeps its traceback in
+`scripts/score.py`; `scripts/render_music.py` reports it as `<file>: cannot load the song (...)`.
+
 ## The MIDI file
 
 - Type 1, 480 ticks per beat, one track per instrument, named after it and in the order of

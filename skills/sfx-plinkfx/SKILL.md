@@ -16,8 +16,6 @@ if the script reports one missing, give the user the install line it prints and 
    python3 "${CLAUDE_PLUGIN_ROOT}/scripts/sfx_plinkfx.py" --list [category]
    ```
 
-   If it says plinkfx is not available, give the user the install line it prints and stop.
-
 2. Render it into the game project (`python` instead of `python3` on Windows):
 
    ```sh
@@ -44,8 +42,9 @@ if the script reports one missing, give the user the install line it prints and 
 4. Ask the user to listen to the OGG file, as a Markdown link to its absolute path
    (`[name.ogg](file:///abs/path/name.ogg)`): a bare URL is often not clickable in a terminal,
    and some desktops do not open WAV files. In an interactive session, offer to play it
-   (`ffplay -nodisp -autoexit <file>`). You
-   cannot hear them: never say a sound is good.
+   (`ffplay -nodisp -autoexit <file>`). To compare several short sounds, also give one OGG
+   that plays each three times with short gaps, in an order you state: one hit is too short
+   to judge. You cannot hear them: never say a sound is good.
 
 5. When no catalogue sound fits, make a recipe of the project. Start from the closest catalogue
    sound, `<sound>`: print it (`plinkfx show <sound>`, the plugin's pinned copy, on Linux and
