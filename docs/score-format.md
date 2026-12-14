@@ -150,6 +150,25 @@ the MIDI range 0..127 is an error that names the instrument, and no file is writ
 python3 scripts/score.py examples/night_walk.py -o night_walk_low.mid --transpose -3
 ```
 
+## Lint
+
+`scripts/lint_score.py` reads a song and, before any render, prints one line per fault of
+writing that its notes show:
+
+```sh
+python3 scripts/lint_score.py examples/night_walk.py
+```
+
+It exits 0 without findings, 1 with findings (0 with `--report`) and 2 when the song cannot be
+loaded. It reports: note time outside the major or natural minor scale of `key`, flat
+velocity, chords in the low register (a root and its fifth alone are not reported), an
+instrument that plays nothing, and one bar repeated many times in a row (a bar is 4 beats).
+Flat velocity is one finding for the whole song: it is reported only when every instrument
+with many notes keeps one single velocity (two such instruments may differ from each other).
+The drum kit is left out of it and has no pitch: only its repeats are checked, and whether it
+plays at all. The limits are the constants at the top of the script. A finding is a fact about
+the notes, which may be what the writer wants.
+
 ## Errors
 
 A mistake in the structure of the song gives one sentence. `scripts/score.py` and
