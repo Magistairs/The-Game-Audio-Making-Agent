@@ -79,6 +79,9 @@ Anti-pillars:
   (recipes, scores) and outputs live in the project that uses the plugin (for example
   `audio/src/` and `assets/audio/`), with the licence manifest `audio-licences.json` at its
   root ([licence-manifest.md](../licence-manifest.md)).
+- The style of a game's music is decided once with the user and recorded in the project's
+  `audio/audio-direction.json` ([audio-direction.md](../audio-direction.md)). The music skills
+  write each later song from it and check it; unattended, they never write or change it.
 - No agents and no hooks, so the context cost stays small.
 
 ## Main features
@@ -115,7 +118,8 @@ Plus one shared measurement tool used by every process. SFX synthesis is not reb
   running plinkfx itself. It checks for Node.js before running plinkfx and gives its install
   line when it is missing.
 - **`music-soundfont`** (`skills/music-soundfont/`, `scripts/render_music.py`): the skill
-  picks instruments from the requested style and writes the song. The script renders it to
+  takes instruments from the audio direction file (or, without one, from the requested style)
+  and writes the song. The script renders it to
   MIDI, then each instrument to a 32-bit float stem with FluidSynth (at most 4 stems at a time,
   fewer on a machine with fewer cores, since each FluidSynth process holds the whole SoundFont in
   memory). ffmpeg mixes the stems
@@ -182,8 +186,8 @@ Plus one shared measurement tool used by every process. SFX synthesis is not reb
   [audio-direction.md](../audio-direction.md)): a project records each music style once in
   `audio/audio-direction.json` (SoundFont, instruments, and per mood a tempo range and a key),
   so that two tracks of one style match. `direction.py check` checks the file; `direction.py
-  song` checks a song's instruments, tempo and key against a style and mood. It is a
-  stand-alone script: no skill calls it yet, and no process reads the file.
+  song` checks a song's instruments, tempo and key against a style and mood. `music-soundfont`
+  writes the file with the user and runs both commands.
 - **Sound picture** (`scripts/picture.py`, how to read it in [picture.md](../picture.md)): draws
   one audio file, or two on the same time and frequency scales with `--against`, as a PNG of
   its waveform above its spectrogram, with ffmpeg only, so that a change can be seen before it

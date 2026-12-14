@@ -53,9 +53,9 @@ Menu music hands over to no track on a bar line: make it with `music-soundfont`.
    (`[theme-fast.ogg](file:///abs/path/theme-fast.ogg)`; a bare URL is often not clickable in
    a terminal) and, in an interactive session, offer to play them
    (`ffplay -nodisp -autoexit -loop 2 <file>` to hear the seam). Report the measured values
-   of the full loop and the variants (the render prints none for a layer that passes) and the
-   chosen instruments, as in step 7 of `music-soundfont`. Ask the user to listen to the layers
-   alone and together, and to each variant.
+   of the full loop and the variants (the render prints none for a layer that passes), the
+   chosen instruments, style and mood, as in step 7 of `music-soundfont`. Ask the user to listen
+   to the layers alone and together, and to each variant.
 
 Playing, fading and syncing the layers is the game's work: start them together and keep them
 running, changing only their volume. This plugin ships no playback code.

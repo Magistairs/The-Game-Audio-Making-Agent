@@ -143,9 +143,9 @@ Open Claude Code in your game project and ask, in your own words:
 2. **"Add a coin pickup sound."** The `sfx-plinkfx` skill picks a sound from the plinkfx
    catalogue and writes it to `assets/audio/` as WAV and OGG. When none fits, it writes a
    recipe of your project in `audio/sfx/` and changes it from what you hear.
-3. **"Make a short calm music loop for the village."** The `music-soundfont` skill chooses
-   instruments from the style, writes the song as a Python file, and renders a measured OGG
-   loop.
+3. **"Make a short calm music loop for the village."** The `music-soundfont` skill first agrees
+   the music style with you and records it in `audio/audio-direction.json` (once per style),
+   then writes the song from it as a Python file and renders a measured OGG loop.
 
 Then listen to both, and ask for changes: the song is code, so "slower", "add a flute" or
 "a darker variant for the night" are cheap edits.
