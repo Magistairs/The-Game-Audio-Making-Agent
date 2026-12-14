@@ -185,7 +185,7 @@ python3 scripts/sfx_plinkfx.py --list [category]
 
 # Render a plinkfx sound effect into <project>/assets/audio/: a catalogue name, or a recipe
 # .json file of the project (path relative to <project>)
-python3 scripts/sfx_plinkfx.py <project> <name or recipe.json> --category ui|impact
+python3 scripts/sfx_plinkfx.py <project> <name or recipe.json> --category ui|impact [--variants 1-4]
 
 # Render a song to an OGG loop
 python3 scripts/render_music.py <project> <song.py> --soundfont <file.sf2> -o <loop.ogg>
@@ -195,6 +195,11 @@ python3 scripts/measure.py <file> --category ui|impact|music [--loop]
 
 # Check that every audio file and SoundFont of a project has a licence entry
 python3 scripts/licences.py check <project>
+
+# Check the project's audio direction, or a song against one of its styles and moods
+# (format: docs/audio-direction.md)
+python3 scripts/direction.py check <project>
+python3 scripts/direction.py song <project> <song.py> --style <name> --mood <name>
 ```
 
 ## Licences

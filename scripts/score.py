@@ -70,6 +70,43 @@ def check_velocity(velocity, where):
         raise ValueError(f"{where}: velocity must be a whole number from 1 to 127, not {velocity!r}")
 
 
+def check_program(program, where):
+    whole = isinstance(program, numbers.Integral) and not isinstance(program, bool)
+    if not (whole and 0 <= program <= 127):
+        raise ValueError(f"{where}: program must be a whole number from 0 to 127, not {program!r}")
+
+
+def check_key(key, where):
+    """Return the MIDI key signature of a key such as "Am"."""
+    try:
+        message = mido.MetaMessage("key_signature", key=key)
+        message.bytes()  # mido rejects an unknown key only here.
+    except (KeyError, TypeError, ValueError):
+        raise ValueError(
+            f'{where}: unknown key {key!r}, use "C", "F#", "Bb", with "m" for minor'
+        ) from None
+    return message
+
+
+def instrument_specs(instruments):
+    """Return every instrument as a dictionary and the names of the drum kits.
+
+    A melodic instrument is declared as its program or {"program": program}, a drum kit as
+    {"kit": program}; both dictionaries may also set a "velocity". Refuses more instruments than
+    the format holds.
+    """
+    specs = {
+        name: spec if isinstance(spec, dict) else {"program": spec}
+        for name, spec in instruments.items()
+    }
+    kits = [name for name, spec in specs.items() if "kit" in spec]
+    if len(kits) > 1:
+        raise ValueError(f"at most one drum kit, got {kits}")
+    if len(specs) - len(kits) > len(CHANNELS):
+        raise ValueError(f"at most {len(CHANNELS)} instruments besides the drum kit")
+    return specs, kits
+
+
 def check_structure(song):
     """Refuse a SONG whose keys cannot be read, naming the key or the value to fix."""
     if not isinstance(song, dict):
@@ -131,21 +168,10 @@ def render(song, tempo_factor=1.0, transpose=0):
     if not tempo_factor > 0:
         raise ValueError("the tempo factor must be positive")
     check_structure(song)
-    # A melodic instrument is declared as its program or {"program": program}, a drum kit as
-    # {"kit": program}; both dictionaries may also set a "velocity".
-    instruments = {
-        name: spec if isinstance(spec, dict) else {"program": spec}
-        for name, spec in song["instruments"].items()
-    }
-    kits = [name for name, spec in instruments.items() if "kit" in spec]
-    if len(kits) > 1:
-        raise ValueError(f"at most one drum kit, got {kits}")
-    if len(instruments) - len(kits) > len(CHANNELS):
-        raise ValueError(f"at most {len(CHANNELS)} instruments besides the drum kit")
+    instruments, kits = instrument_specs(song["instruments"])
     lengths = section_lengths(song)
     tempo = mido.MetaMessage("set_tempo", tempo=mido.bpm2tempo(song["tempo"] * tempo_factor))
-    key = mido.MetaMessage("key_signature", key=song["key"])
-    key.bytes()  # mido rejects an unknown key only here: fail before writing a file.
+    key = check_key(song["key"], "SONG['key']")  # fails before a file is written
 
     midi = mido.MidiFile(ticks_per_beat=TICKS_PER_BEAT)
     melodic_channels = iter(CHANNELS)
@@ -156,6 +182,7 @@ def render(song, tempo_factor=1.0, transpose=0):
         else:
             channel, program, number = next(melodic_channels), spec["program"], note_number
             shift = transpose
+        check_program(program, f"instrument {instrument!r}")
         default_velocity = spec.get("velocity", DEFAULT_VELOCITY)
         check_velocity(default_velocity, f"instrument {instrument!r}")
         track = midi.add_track(instrument)
@@ -201,6 +228,21 @@ def render(song, tempo_factor=1.0, transpose=0):
     return midi
 
 
+def load_song(path, tempo_factor=1.0, transpose=0):
+    """Run a song file and return its SONG and MIDI file; a mistake is a ValueError."""
+    # Opened apart from the run: an OSError of the song's own code keeps its traceback.
+    try:
+        open(path, "rb").close()
+    except OSError as error:
+        raise ValueError(f"cannot read the song file ({error.strerror})") from None
+    module = runpy.run_path(path)
+    if "SONG" not in module:
+        raise ValueError("defines no SONG")
+    midi = render(module["SONG"], tempo_factor, transpose)
+    check_layers(module.get("LAYERS", {}), module["SONG"]["instruments"])
+    return module["SONG"], midi
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("song", help="Python file that defines SONG")
@@ -211,16 +253,7 @@ def main(argv=None):
     )
     args = parser.parse_args(argv)
     try:
-        # Opened apart from the run: an OSError of the song's own code keeps its traceback.
-        try:
-            open(args.song, "rb").close()
-        except OSError as error:
-            raise ValueError(f"cannot read the song file ({error.strerror})") from None
-        module = runpy.run_path(args.song)
-        if "SONG" not in module:
-            raise ValueError("defines no SONG")
-        midi = render(module["SONG"], args.tempo_factor, args.transpose)
-        check_layers(module.get("LAYERS", {}), module["SONG"]["instruments"])
+        _, midi = load_song(args.song, args.tempo_factor, args.transpose)
     except ValueError as error:
         print(f"{args.song}: {' '.join(str(error).splitlines())}", file=sys.stderr)
         return 2

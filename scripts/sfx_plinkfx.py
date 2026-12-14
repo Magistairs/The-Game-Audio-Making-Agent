@@ -111,31 +111,40 @@ def check_overwrite(project, name, source, suffixes):
                 )
 
 
-def make(project, sound, category, replace=False, suffixes=FORMATS["both"]):
+def make(project, sound, category, replace=False, suffixes=FORMATS["both"], variants=1):
     with tempfile.TemporaryDirectory() as folder:
         name, source = sound, f"plinkfx sound {sound}"
         if sound.endswith(".json"):
             name, source = copy_recipe(project, sound, folder)
             sound = name + ".json"
+        names = [name] if variants == 1 else [f"{name}-{n}" for n in range(1, variants + 1)]
         if not replace:
-            check_overwrite(project, name, source, suffixes)
-        wav, ogg = (Path(folder) / (name + suffix) for suffix in (".wav", ".ogg"))
+            for target_name in names:
+                check_overwrite(project, target_name, source, suffixes)
         loop = json.loads(run("plinkfx", "show", sound, folder=folder)).get("loop")
-        run("plinkfx", "render", sound, "-o", wav.name, folder=folder)
-        set_gain(wav, category, loop, folder)
-        if not loop:  # a cut would break the loop
-            trim_silence(wav, category, folder)
-        if ogg.suffix in suffixes:
-            run(
-                "ffmpeg", "-nostdin", "-v", "error", "-i", wav.name, "-c:a", "libvorbis", "-q:a", OGG_QUALITY,
-                *BITEXACT, ogg.name, folder=folder,
-            )
-        files = [file for file in (wav, ogg) if file.suffix in suffixes]
-        for file in files:
-            print(f"{file.name}:", flush=True)
-            code = measure.main([str(file), "--category", category] + (["--loop"] if loop else []))
-            if code:
-                return code
+        files = []
+        for take, target_name in enumerate(names):
+            wav, ogg = (Path(folder) / (target_name + suffix) for suffix in (".wav", ".ogg"))
+            option = [] if variants == 1 else ["--variant", str(take)]
+            run("plinkfx", "render", sound, "-o", wav.name, *option, folder=folder)
+            set_gain(wav, category, loop, folder)
+            if not loop:  # a cut would break the loop
+                trim_silence(wav, category, folder)
+            if ogg.suffix in suffixes:
+                run(
+                    "ffmpeg", "-nostdin", "-v", "error", "-i", wav.name, "-c:a", "libvorbis", "-q:a", OGG_QUALITY,
+                    *BITEXACT, ogg.name, folder=folder,
+                )
+            for file in (wav, ogg):
+                if file.suffix not in suffixes:
+                    continue
+                print(f"{file.name}:", flush=True)
+                code = measure.main([str(file), "--category", category] + (["--loop"] if loop else []))
+                if code:
+                    if variants > 1:
+                        print(f"variant {target_name} failed: no variant was written")
+                    return code
+                files.append(file)
         licences.load(project)  # a broken manifest must fail before a file is in the project
         output = Path(project) / OUTPUT_DIR
         output.mkdir(parents=True, exist_ok=True)
@@ -176,6 +185,10 @@ def main(argv=None):
     parser.add_argument("--replace", action="store_true", help="overwrite a sound that has another source")
     parser.add_argument("--format", choices=FORMATS, default="both", help="file format written (default: both)")
     parser.add_argument(
+        "--variants", type=int, choices=range(1, 5), default=1,
+        help="takes of a repeated sound, written as <name>-1 to <name>-N (default 1: <name>)",
+    )
+    parser.add_argument(
         "--list", nargs="?", const="", type=lambda text: sound_name(text) if text else text,
         metavar="PLINKFX_CATEGORY", help="print the catalogue, or one plinkfx category of it, and exit",
     )
@@ -191,7 +204,7 @@ def main(argv=None):
     try:
         if args.list is not None:
             return list_sounds(args.list)
-        return make(args.project, args.name, args.category, args.replace, FORMATS[args.format])
+        return make(args.project, args.name, args.category, args.replace, FORMATS[args.format], args.variants)
     # KeyError and TypeError: a manifest that is JSON but not in the manifest format.
     except (tools.MissingTool, ValueError, OSError, KeyError, TypeError) as error:
         print(repr(error) if isinstance(error, (KeyError, TypeError)) else error, file=sys.stderr)
