@@ -109,7 +109,8 @@ Plus one shared measurement tool used by every process. SFX synthesis is not reb
   records from another source (a catalogue sound and a recipe of the same name, for example)
   unless `--replace` is given. `--list [category]` prints the pinned plinkfx catalogue (name,
   category, description), so that an agent under a command allowlist can pick a sound without
-  running plinkfx itself.
+  running plinkfx itself. It checks for Node.js before running plinkfx and gives its install
+  line when it is missing.
 - **`music-soundfont`** (`skills/music-soundfont/`, `scripts/render_music.py`): the skill
   picks instruments from the requested style and writes the song. The script renders it to
   MIDI, then each instrument to a 32-bit float stem with FluidSynth. ffmpeg mixes the stems
@@ -124,16 +125,26 @@ Plus one shared measurement tool used by every process. SFX synthesis is not reb
   above -1 dBTP, a loudness more than 2 LU from the category target (`ui` -20, `impact` -16,
   `music` -18 LUFS; not checked under 400 ms), leading or trailing silence below -60 dBFS
   longer than the category limit (0.1 s for SFX, 0.5 s for music), or a clicking loop seam.
-  Duration is reported, not checked.
+  Duration is reported, not checked. A layer is measured with no category target: true peak,
+  loop seam, and a refusal when the whole file is silent.
 - **Score as code** (`scripts/score.py`, format in [score-format.md](../score-format.md)): a
   Python `SONG` dictionary becomes a type 1 MIDI file, one track per instrument, with a
-  General MIDI drum kit on channel 10, velocity per instrument and per note, and a
-  `--tempo-factor` variant. This is the first step of the music process.
+  General MIDI drum kit on channel 10, velocity per instrument and per note, and two variants
+  that may be combined: `--tempo-factor` and `--transpose N` (whole semitones, drum kit and
+  written key unchanged; a note pushed outside 0..127 is an error naming the instrument). A
+  mistake in the structure of the song (no `SONG`, a missing key, a bad tempo, an empty
+  instrument or section list, an unknown section in the form) gives one sentence,
+  `<file>: <message>`, and exit code 2, in `score.py` and `render_music.py` alike. This is the
+  first step of the music process.
 - **Licence manifest** (`scripts/licences.py`): `add` and `check`.
 - **Setup** (`skills/setup`, `scripts/setup_check.py`): see *First use*.
-- **Hand-over** (every process skill): the output is given as a clickable `file://` link and,
-  in an interactive session, the skill offers to play it with `ffplay`, never giving a
-  verdict. `music-soundfont` also reports the measured values and what to listen for. When the
+- **Hand-over** (every process skill): each output OGG is given as a Markdown link to its
+  absolute `file://` path (a bare URL is often not clickable in a terminal) and, in an
+  interactive session, the skill offers to play it with `ffplay`, never giving a verdict.
+  To compare several short sounds, `sfx-plinkfx` also gives one OGG that plays each three times
+  with short gaps, in a stated order. `music-soundfont` and `music-adaptive` also report the
+  measured values and what to listen for, and `music-adaptive` asks the user to hear the layers
+  alone and together, and each variant. When the
   user hears clipping or
   dropouts that the measurements do not show, `music-soundfont` first checks the file with
   one ffmpeg command, since playback in a virtual machine often stutters.
@@ -144,10 +155,22 @@ Plus one shared measurement tool used by every process. SFX synthesis is not reb
   links to them. `night_walk.py`, with no OGG, is the sample song the `music-soundfont` skill
   points to.
 
-**Built in M2:** **`music-adaptive`** (`skills/music-adaptive/`, `scripts/render_music.py`):
-from one song file, the full loop, one loop per layer (the song's `LAYERS`) and one per named
-variant (`VARIANTS`: tempo factor, transposition), measured as decided in
-[Second milestone](#second-milestone) and written only if all of them pass.
+**Built in M2:**
+
+- **`music-adaptive`** (`skills/music-adaptive/`, `scripts/render_music.py`): from one song
+  file, the full loop plus its layers and variants below, measured as decided in
+  [Second milestone](#second-milestone), each recorded in the licence manifest, and written
+  only if all of them pass.
+- **Layers** (`LAYERS` in the song file, see [score-format.md](../score-format.md#layers)):
+  `{layer name: [instruments]}`. `score.py` refuses an unknown instrument or one listed twice;
+  `render_music.py` also requires every instrument in a layer, no empty layer and layer names
+  in `a-z`, `0-9`, `_`, `-`. It writes, next to the full loop, one `<output name>-<layer>.ogg`
+  per layer with the same length, `MIX` gains and overall gain as the loop. A layered song and
+  its layers are encoded at Vorbis quality 10 (5 otherwise).
+- **Variants** (`VARIANTS` in the song file, see
+  [score-format.md](../score-format.md#variants)): the tempo factor and the transposed variant
+  above, combinable. `render_music.py` renders each as its own loop,
+  `<output name>-<variant>.ogg`, without layers.
 
 **Music process.** Claude writes the song as code. The code is rendered to MIDI, then each
 instrument is rendered through a soundfont, and a script mixes the stems and exports the
@@ -234,7 +257,10 @@ Exit criteria:
    an entirely silent layer is refused.
 2. A unit test checks that the decoded layers, summed, match the full mix decoded from the
    same render within a tolerance stated in the test (placeholder: residual peak below
-   -50 dBFS).
+   -50 dBFS). Open choice for the human: the built unit test meets this placeholder with smooth
+   test tones, but on a real render (`examples/night_walk.py`) the decoded layers differ from
+   the decoded loop by up to about -35 dBFS peak (about -58 dBFS RMS), from Vorbis coding
+   noise. Whether the tolerance should hold on real renders, and at what value, is not settled.
 3. The same test project renders a faster variant (tempo factor > 1) as its own loop, which
    passes `measure.py --category music --loop`.
 4. `licences.py check` passes on the test project, with one entry per layer and variant naming
@@ -277,5 +303,8 @@ Exit criteria:
 
 - **Simple mix by default.** ffmpeg sets a gain per instrument and the loudness target,
   with no effects. A polished mix needs Reaper (optional) or the human.
+- **Layer fidelity versus file size.** Layers only sum back to the loop as closely as the lossy
+  Vorbis encoding allows, so a layered song and its layers are encoded at quality 10, about
+  3 times larger than the quality 5 of a plain loop.
 - **Measurement is not quality.** The measurements catch technical defects, not an ugly
   sound: every audio PR waits for a human listen.

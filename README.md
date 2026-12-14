@@ -210,6 +210,7 @@ your project's `audio-licences.json` ([format](docs/licence-manifest.md)).
 
 - [Product design](docs/design/product.md): goals, pillars, planned processes.
 - [Process sheet format](docs/process-sheet.md).
+- [Contributing](CONTRIBUTING.md): bugs, features, tests and pull requests.
 
 ---
 
