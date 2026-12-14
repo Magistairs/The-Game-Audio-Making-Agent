@@ -37,16 +37,14 @@ is missing, run the `setup` skill: never install or download anything.
    If the SoundFont's file name (or a sub-folder name) has a control character, newline
    included, or one of ``$ ` " \ ; & | < > ( )``, never put it in a shell command: stop and
    ask the user to rename it.
-   The manifest names an installed SoundFont by its file name only, and the render needs its
-   full path: look for that name under `/usr/share/sounds/sf2`, `/usr/share/sounds/sf3`,
-   `/usr/share/soundfonts` or `~/soundfonts` (on Windows, `%USERPROFILE%\soundfonts`).
+   Pass its name to `--soundfont`.
 4. **Render** (`python` instead of `python3` on Windows). The song file is run as Python code:
    if neither you nor the user wrote it in this session, read it before rendering (accepted
    design: [score format](../../docs/score-format.md)).
 
    ```sh
    python3 "${CLAUDE_PLUGIN_ROOT}/scripts/render_music.py" "<project folder>" audio/src/theme.py \
-       --soundfont "<full path of the SoundFont>" -o assets/audio/theme.ogg
+       --soundfont "<name of the SoundFont>" -o assets/audio/theme.ogg
    ```
 
    Song, `-o` and `--soundfont` paths are absolute or relative to the project folder; outside it, a
