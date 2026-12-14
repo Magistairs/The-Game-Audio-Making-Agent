@@ -43,23 +43,68 @@ def add(project, file, kind, source, licence, attribution="", soundfonts=()):
     (Path(project) / MANIFEST).write_text(text, encoding="utf-8")
 
 
+def readable_entries(project):
+    """Return the entries that have a path, and a line for each part of the manifest that is broken."""
+    try:
+        files = load(project)
+    except ValueError as error:
+        return [], [f"{MANIFEST}: not valid JSON ({error})"]
+    except (KeyError, TypeError):  # no "files" in it
+        files = None
+    if not isinstance(files, list):
+        return [], [f'{MANIFEST}: not an object with a "files" list']
+    entries, broken = [], []
+    for index, entry in enumerate(files):
+        if not isinstance(entry, dict):
+            broken.append(f"{MANIFEST}: files[{index}]: not an object")
+        elif not (isinstance(entry.get("path"), str) and entry["path"]):
+            broken.append(f"{MANIFEST}: files[{index}]: no path")
+        else:
+            entries.append(entry)
+    return entries, broken
+
+
+def is_project_file(source):
+    """Whether a source names a file of the project: not a URL, an absolute path or free text."""
+    return (
+        isinstance(source, str)
+        and source.endswith((".json", ".py"))
+        and "://" not in source
+        and not any(char.isspace() for char in source)
+        and not os.path.isabs(source)
+    )
+
+
 def check(project):
-    """Return the problems found, one line each."""
+    """Return the problems found, one line each: those of the manifest itself, then sorted by path."""
     root = Path(project)
     if not root.is_dir():
         return [f"{project}: not a folder"]
-    entries = load(root)
+    entries, broken = readable_entries(root)
     used = {
         path.relative_to(root).as_posix()
         for folder in AUDIO_DIRS
         for path in (root / folder).rglob("*")
         if path.suffix.lower() in SUFFIXES and path.is_file()
     }
-    used.update(soundfont for e in entries for soundfont in e.get("soundfonts", ()))
-    listed = {e["path"] for e in entries}
-    problems = [f"{path}: no entry in {MANIFEST}" for path in sorted(used - listed)]
-    problems += [f"{e['path']}: empty licence" for e in entries if not str(e.get("licence") or "").strip()]
-    return problems
+    problems = []  # (path, problem)
+    for entry in entries:
+        path, source = entry["path"], entry.get("source")
+        soundfonts = entry.get("soundfonts", [])
+        if isinstance(soundfonts, list) and all(isinstance(soundfont, str) for soundfont in soundfonts):
+            used.update(soundfonts)
+        else:
+            problems.append((path, "soundfonts is not a list of paths"))
+        # os.path.isfile: False, never an error, on a name the system refuses.
+        if entry.get("kind") != "soundfont" and not os.path.isfile(root / path):
+            problems.append((path, f"listed in {MANIFEST}, file missing"))
+        if is_project_file(source) and not os.path.isfile(root / source):
+            problems.append((path, f"source {source} missing"))
+        if not str(entry.get("licence") or "").strip():
+            problems.append((path, "empty licence"))
+    listed = {entry["path"] for entry in entries}
+    problems += [(path, f"no entry in {MANIFEST}") for path in used - listed]
+    return broken + [f"{path}: {problem}" for path, problem in sorted(problems)]
 
 
 def main(argv=None):
