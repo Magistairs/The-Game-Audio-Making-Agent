@@ -200,6 +200,10 @@ python3 scripts/measure.py --all <project>
 # would change (format: docs/licence-manifest.md)
 python3 scripts/rebuild.py <project> [--check] [--only <path or pattern>]
 
+# Draw the waveform and spectrogram of a file, or of two on the same scales
+# (how to read it: docs/picture.md)
+python3 scripts/picture.py <file> <output.png> [--against <other file>]
+
 # Check that every audio file and SoundFont of a project has a licence entry
 python3 scripts/licences.py check <project>
 

@@ -104,10 +104,10 @@ def check_overwrite(project, name, source, suffixes):
     for entry in licences.load(project):
         recorded = root / entry["path"]
         # samefile, not the names: on Windows and macOS, Coin.wav is coin.wav.
-        if entry["source"] != source and recorded.exists():
+        if entry.get("source") != source and recorded.exists():
             if any(target.exists() and target.samefile(recorded) for target in targets):
                 raise ValueError(
-                    f"{entry['path']} already exists, from {entry['source']}: "
+                    f"{entry['path']} already exists, from {entry.get('source')}: "
                     "render a recipe under another name, or add --replace to overwrite it"
                 )
 
@@ -212,9 +212,8 @@ def main(argv=None):
             return list_sounds(args.list)
         takes = [None] if args.variants == 1 else range(1, args.variants + 1)
         return make(args.project, args.name, args.category, args.replace, FORMATS[args.format], takes)
-    # KeyError and TypeError: a manifest that is JSON but not in the manifest format.
-    except (tools.MissingTool, ValueError, OSError, KeyError, TypeError) as error:
-        print(repr(error) if isinstance(error, (KeyError, TypeError)) else error, file=sys.stderr)
+    except (tools.MissingTool, ValueError, OSError) as error:
+        print(error, file=sys.stderr)
         return 2
 
 
