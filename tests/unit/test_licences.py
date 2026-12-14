@@ -11,8 +11,9 @@ def touch(path):
     return path
 
 
-def add(project, file, kind, licence, *soundfonts):
+def add(project, file, kind, licence, *soundfonts, attribution=""):
     args = ["add", str(project), str(file), "--kind", kind, "--source", "test", "--licence", licence]
+    args += ["--attribution", attribution]
     for soundfont in soundfonts:
         args += ["--soundfont", str(soundfont)]
     assert licences.main(args) == 0
@@ -139,3 +140,61 @@ def test_check_sorts_the_problems_by_path(tmp_path, capsys):
         "assets/audio/b.wav",
         "assets/audio/c.wav",
     ]
+
+
+def shipped(project, file, *soundfonts, licence="CC0-1.0", attribution=""):
+    """A file present in the project, with its entry."""
+    touch(project / file)
+    add(project, file, "music", licence, *soundfonts, attribution=attribution)
+
+
+def credits(project, capsys, *options):
+    """Return the exit code, the credit lines and the stderr lines."""
+    code = licences.main(["credits", str(project), *options])
+    out, err = capsys.readouterr()
+    return code, out.splitlines(), err.splitlines()
+
+
+def test_credits_gives_no_line_for_a_cc0_sound(tmp_path, capsys):
+    shipped(tmp_path, "assets/audio/hit.ogg")
+
+    assert credits(tmp_path, capsys) == (0, [], ["files that need no credit: 1"])
+
+
+def test_credits_names_a_loop_and_its_soundfont(tmp_path, capsys):
+    project = tmp_path / "game"
+    soundfont = tmp_path / "system" / "gm.sf2"
+    shipped(project, "audio/loop.ogg", soundfont, attribution="A. Composer")
+    add(project, soundfont, "soundfont", "MIT", attribution="Frank Wen")
+    expected = ["A. Composer (CC0-1.0)", "Frank Wen (MIT)"]
+
+    assert credits(project, capsys) == (0, expected, ["files that need no credit: 0"])
+    assert credits(project, capsys, "--output", "credits.txt")[:2] == (0, [])
+    assert (project / "credits.txt").read_text(encoding="utf-8").splitlines() == expected
+
+
+def test_credits_gives_one_sorted_line_for_a_shared_soundfont(tmp_path, capsys):
+    for name in ("b", "a"):
+        shipped(tmp_path, f"assets/audio/{name}.ogg", "gm.sf2")
+    shipped(tmp_path, "assets/audio/c.ogg", licence="CC-BY-4.0", attribution="Zoe")
+    shipped(tmp_path, "assets/audio/d.ogg", licence="CC-BY-4.0", attribution="Ann")
+    add(tmp_path, "gm.sf2", "soundfont", "MIT", attribution="Frank Wen")
+
+    code, lines, _ = credits(tmp_path, capsys)
+
+    assert (code, lines) == (0, ["Ann (CC-BY-4.0)", "Frank Wen (MIT)", "Zoe (CC-BY-4.0)"])
+
+
+def test_credits_prints_what_it_can_and_reports_each_gap(tmp_path, capsys):
+    shipped(tmp_path, "assets/audio/loop.ogg", "gone.sf2", attribution="Ann")
+    touch(tmp_path / "audio/unlisted.wav")
+
+    assert credits(tmp_path, capsys) == (
+        1,
+        ["Ann (CC0-1.0)"],
+        [
+            "files that need no credit: 0",
+            "audio/unlisted.wav: no entry in audio-licences.json",
+            "gone.sf2: no entry in audio-licences.json",
+        ],
+    )

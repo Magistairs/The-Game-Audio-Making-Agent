@@ -83,7 +83,8 @@ Every process:
 - **measures its output** (true peak, loudness, leading and trailing silence, loop seam) and
   refuses to write a file that fails. Sound effects are corrected first (gain, silence trim);
 - **records the licence** of every file it writes, and of every SoundFont it used, in
-  `audio-licences.json` at the root of your project;
+  `audio-licences.json` at the root of your project
+  (`python3 scripts/licences.py credits <project>` prints the credit lines your game owes);
 - **has a sheet** (`skills/<process>/sheet.md`) that states its run mode, cost, output
   licence, styles covered and how its output is checked, so that you or an agent can choose
   a process from facts.
