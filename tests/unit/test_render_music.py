@@ -5,6 +5,8 @@ The layer sum test alone runs the real ffmpeg.
 
 import array
 import math
+import threading
+import time
 import wave
 from pathlib import Path
 
@@ -63,10 +65,10 @@ def test_commands_and_outputs(monkeypatch, tmp_path, commands, measured):
     assert render_music.main([".", *ARGS]) == measured
 
     ran, rendered = commands
-    assert rendered == ["lead", "bass"]  # one stem per instrument
+    assert sorted(rendered) == ["bass", "lead"]  # one stem per instrument
     *stems, mix, encode = ran
     assert [c[:3] for c in stems] == [["fluidsynth", "-ni", "-F"]] * 2
-    wavs = [c[3] for c in stems]
+    wavs = sorted(c[3] for c in stems)  # the stems run in parallel: any order
     assert len(set(wavs)) == 2 and all(w.endswith(".wav") for w in wavs)
     assert [c[c.index("-O") + 1] for c in stems] == ["float"] * 2
     assert [c[-2] for c in stems] == [str(tmp_path / "font.sf2")] * 2
@@ -94,6 +96,101 @@ def test_commands_and_outputs(monkeypatch, tmp_path, commands, measured):
             "category": "music",
             "loop": True,
         }
+
+
+def midi_of(count):
+    """A MIDI file with one short track per instrument."""
+    midi = mido.MidiFile()
+    for number in range(count):
+        tempo = mido.MetaMessage("set_tempo", tempo=500000)
+        name = mido.MetaMessage("track_name", name=f"part{number}")
+        midi.tracks.append(mido.MidiTrack([name, tempo, mido.MetaMessage("end_of_track")]))
+    return midi
+
+
+def fake_fluidsynth(monkeypatch, cpus, render):
+    """Run render_stems with `render(number, wav)` as FluidSynth; it returns (code, stderr)."""
+
+    def run(command, **kwargs):
+        wav = Path(command[command.index("-F") + 1])
+        code, error = render(int(wav.stem.removeprefix("stem")), wav)
+        return render_music.subprocess.CompletedProcess(command, code, "", error)
+
+    monkeypatch.setattr(render_music.tools, "require", lambda name: name)
+    monkeypatch.setattr(render_music.subprocess, "run", run)
+    monkeypatch.setattr(render_music.os, "cpu_count", lambda: cpus)
+
+
+@pytest.mark.parametrize("cpus, workers", [(8, 4), (2, 2), (None, 1)])
+def test_stems_render_concurrently_within_the_bound(monkeypatch, tmp_path, cpus, workers):
+    together = threading.Barrier(workers, timeout=5)  # breaks if fewer run at once
+    lock, running, peaks = threading.Lock(), set(), []
+
+    def render(number, wav):
+        with lock:
+            running.add(number)
+            peaks.append(len(running))
+        together.wait()
+        time.sleep(0.05)  # leaves a worker over the bound the time to show up
+        with lock:
+            running.remove(number)
+        wav.touch()
+        return 0, ""
+
+    fake_fluidsynth(monkeypatch, cpus, render)
+
+    render_music.render_stems(midi_of(8), "font.sf2", tmp_path)
+
+    assert max(peaks) == workers
+
+
+def test_stems_come_back_in_track_order(monkeypatch, tmp_path):
+    done = [threading.Event() for _ in range(3)]
+    finished = []
+
+    def render(number, wav):
+        if number < 2:
+            assert done[number + 1].wait(timeout=5)  # the last track ends first
+        wav.touch()
+        finished.append(number)
+        done[number].set()
+        return 0, ""
+
+    fake_fluidsynth(monkeypatch, 4, render)
+
+    stems = render_music.render_stems(midi_of(3), "font.sf2", tmp_path)
+
+    assert finished == [2, 1, 0]
+    assert stems == [tmp_path / f"stem{number}.wav" for number in range(3)]
+
+
+@pytest.mark.parametrize(
+    "code, message",
+    [
+        (0, "fluidsynth wrote no audio for the instrument 'part0'"),
+        (1, "fluidsynth failed:\nboom"),
+    ],
+)
+def test_a_failing_stem_raises_after_the_others_end(monkeypatch, tmp_path, code, message):
+    all_started = threading.Barrier(3, timeout=5)
+    ended = []
+
+    def render(number, wav):
+        all_started.wait()
+        if number == 0:
+            return code, "boom"  # and no file
+        time.sleep(0.1)  # still running when the first one fails
+        wav.touch()
+        ended.append(number)
+        return 0, ""
+
+    fake_fluidsynth(monkeypatch, 4, render)
+
+    with pytest.raises(ValueError) as error:
+        render_music.render_stems(midi_of(3), "font.sf2", tmp_path)
+
+    assert str(error.value) == message
+    assert sorted(ended) == [1, 2]
 
 
 LAYERED = """
