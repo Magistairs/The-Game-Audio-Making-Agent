@@ -43,10 +43,6 @@ def run(command):
         raise ValueError(f"{command[0]} failed:\n{result.stderr.strip()}")
 
 
-def licensed_soundfonts(project):
-    return [e for e in licences.load(project) if e.get("kind") == "soundfont" and licences.has_licence(e)]
-
-
 def find_soundfont(project, soundfont):
     """Return the path of the SoundFont to use.
 
@@ -55,7 +51,7 @@ def find_soundfont(project, soundfont):
     """
     omitted = soundfont is None
     if omitted:
-        paths = [entry["path"] for entry in licensed_soundfonts(project)]
+        paths = [entry["path"] for entry in licences.licensed_soundfonts(project)]
         if len(paths) != 1:
             raise ValueError(
                 f"--soundfont is needed: {licences.MANIFEST} has {len(paths)} licensed "
@@ -83,7 +79,7 @@ def find_soundfont(project, soundfont):
 
 def soundfont_entry(project, soundfont):
     path = licences.manifest_path(project, soundfont)
-    for entry in licensed_soundfonts(project):
+    for entry in licences.licensed_soundfonts(project):
         if entry["path"] == path:
             return entry
     raise ValueError(
