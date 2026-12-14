@@ -26,8 +26,11 @@ def load(project):
     return json.loads(manifest.read_text(encoding="utf-8"))["files"]
 
 
-def add(project, file, kind, source, licence, attribution="", soundfonts=()):
-    """Record an entry, replacing the one with the same path."""
+def add(project, file, kind, source, licence, attribution="", soundfonts=(), category=None, loop=False):
+    """Record an entry, replacing the one with the same path.
+
+    category and loop say how measure.py --all has to measure the file.
+    """
     entry = {
         "path": manifest_path(project, file),
         "kind": kind,
@@ -37,6 +40,10 @@ def add(project, file, kind, source, licence, attribution="", soundfonts=()):
     }
     if soundfonts:
         entry["soundfonts"] = [manifest_path(project, soundfont) for soundfont in soundfonts]
+    if category:
+        entry["category"] = category
+    if loop:
+        entry["loop"] = True
     entries = [e for e in load(project) if e["path"] != entry["path"]] + [entry]
     entries.sort(key=lambda e: e["path"])
     text = json.dumps({"files": entries}, indent=2, ensure_ascii=False) + "\n"
@@ -120,6 +127,8 @@ def main(argv=None):
     adding.add_argument("--attribution", default="")
     adding.add_argument("--soundfont", action="append", default=[], dest="soundfonts",
                         help="SoundFont used to render the file, repeatable")
+    adding.add_argument("--category", help="category of measure_targets.json, for measure.py --all")
+    adding.add_argument("--loop", action="store_true", help="the file loops")
     args = vars(parser.parse_args(argv))
 
     if args.pop("command") == "add":
