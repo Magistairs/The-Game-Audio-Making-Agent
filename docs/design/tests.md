@@ -2,9 +2,9 @@
 
 | Kind | Used | Why | Command |
 |---|---|---|---|
-| Unit | yes | measurement, sheet check, licence manifest, score → MIDI, audio direction, setup check, tool helper, README consistency, process scripts (`sfx_plinkfx`, `render_music`) | `python3 -m pytest -q -m "not functional"` |
+| Unit | yes | measurement, sheet check, licence manifest, score → MIDI, audio direction, sound picture, setup check, tool helper, README consistency, examples (every example song renders to MIDI, every example file has a licence entry), process scripts (`sfx_plinkfx`, `render_music`, layers and variants included) | `python3 -m pytest -q -m "not functional"` |
 | Integration | yes, inside unit | both render pipelines (`sfx_plinkfx`, `render_music`) with fakes for external tools | `python3 -m pytest -q -m "not functional"` |
-| Real use tests | yes | an empty sample project: each process renders its output, which is measured against thresholds; a sound effect and a music loop rendered into two empty projects give identical audio bytes and manifest entries | `python3 -m pytest -q -m functional` |
+| Real use tests | yes | an empty sample project: each process renders its output, which is measured against thresholds (for `music-adaptive`, one song with its layers, a faster and a transposed variant, all measured and licensed); `measure.py --all` names a louder file as outlier; `picture.py` draws the committed examples with the real ffmpeg; a sound effect and a music loop rendered into two empty projects give identical audio bytes and manifest entries | `python3 -m pytest -q -m functional` |
 | Screenshots or captures | no | audio; the measurement replaces them | none |
 | UI tests | no | the plugin has no UI | none |
 
