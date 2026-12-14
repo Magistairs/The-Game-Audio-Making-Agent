@@ -116,7 +116,9 @@ Plus one shared measurement tool used by every process. SFX synthesis is not reb
   line when it is missing.
 - **`music-soundfont`** (`skills/music-soundfont/`, `scripts/render_music.py`): the skill
   picks instruments from the requested style and writes the song. The script renders it to
-  MIDI, then each instrument to a 32-bit float stem with FluidSynth. ffmpeg mixes the stems
+  MIDI, then each instrument to a 32-bit float stem with FluidSynth (at most 4 stems at a time,
+  fewer on a machine with fewer cores, since each FluidSynth process holds the whole SoundFont in
+  memory). ffmpeg mixes the stems
   (gain per instrument from the song's `MIX`), wraps the tail that rings past the end back
   onto the start of the loop and exports an OGG at the `music` loudness target. The loop is
   measured, loop seam included, then written and recorded with the licence and attribution of
@@ -160,6 +162,11 @@ Plus one shared measurement tool used by every process. SFX synthesis is not reb
   so that two tracks of one style match. `direction.py check` checks the file; `direction.py
   song` checks a song's instruments, tempo and key against a style and mood. It is a
   stand-alone script: no skill calls it yet, and no process reads the file.
+- **Sound picture** (`scripts/picture.py`, how to read it in [picture.md](../picture.md)): draws
+  one audio file, or two on the same time and frequency scales with `--against`, as a PNG of
+  its waveform above its spectrogram, with ffmpeg only, so that a change can be seen before it
+  is heard. It never judges the sound (anti-pillar 1). It is a stand-alone script that the
+  README documents: no skill calls it yet.
 - **Setup** (`skills/setup`, `scripts/setup_check.py`): see *First use*.
 - **Hand-over** (every process skill): each output OGG is given as a Markdown link to its
   absolute `file://` path (a bare URL is often not clickable in a terminal) and, in an
