@@ -1,5 +1,5 @@
 {
-  "name": "the-game-making-agent-audio",
+  "name": "tgma-audio",
   "version": "0.2.0",
   "description": "Processes that make a game's audio: sound effects and music.",
   "author": {
