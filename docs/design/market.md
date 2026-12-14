@@ -89,5 +89,5 @@ Free.
 
 ## Licence
 
-Code and docs are source-available under the [plugin licence](../../LICENSE): use and modify, no redistribution. Soundfonts and example sounds keep their own licence,
+Code and docs are source-available under the [plugin licence](../../LICENSE), Apache 2.0 with the Commons Clause: use, modify and share, no selling. Soundfonts and example sounds keep their own licence,
 recorded in the licence manifest. A soundfont without a clear licence is not used.
