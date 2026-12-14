@@ -1,4 +1,4 @@
-"""Record and check the licence manifest of a project (format: docs/licence-manifest.md)."""
+"""Record, check and credit the licence manifest of a project (format: docs/licence-manifest.md)."""
 
 import argparse
 import json
@@ -93,26 +93,39 @@ def is_project_file(source):
     )
 
 
+def present_files(root, suffixes):
+    """The files of those suffixes under the audio folders, relative to the project."""
+    return {
+        path.relative_to(root).as_posix()
+        for folder in AUDIO_DIRS
+        for path in (root / folder).rglob("*")
+        if path.suffix.lower() in suffixes and path.is_file()
+    }
+
+
+def soundfonts_of(entry):
+    """The SoundFont paths of an entry, or None when the field is broken."""
+    soundfonts = entry.get("soundfonts", [])
+    if isinstance(soundfonts, list) and all(isinstance(soundfont, str) for soundfont in soundfonts):
+        return soundfonts
+    return None
+
+
 def check(project):
     """Return the problems found, one line each: those of the manifest itself, then sorted by path."""
     root = Path(project)
     if not root.is_dir():
         return [f"{project}: not a folder"]
     entries, broken = readable_entries(root)
-    used = {
-        path.relative_to(root).as_posix()
-        for folder in AUDIO_DIRS
-        for path in (root / folder).rglob("*")
-        if path.suffix.lower() in SUFFIXES and path.is_file()
-    }
+    used = present_files(root, SUFFIXES)
     problems = []  # (path, problem)
     for entry in entries:
         path, source = entry["path"], entry.get("source")
-        soundfonts = entry.get("soundfonts", [])
-        if isinstance(soundfonts, list) and all(isinstance(soundfont, str) for soundfont in soundfonts):
-            used.update(soundfonts)
-        else:
+        soundfonts = soundfonts_of(entry)
+        if soundfonts is None:
             problems.append((path, "soundfonts is not a list of paths"))
+        else:
+            used.update(soundfonts)
         # os.path.isfile: False, never an error, on a name the system refuses.
         if entry.get("kind") != "soundfont" and not os.path.isfile(root / path):
             problems.append((path, f"listed in {MANIFEST}, file missing"))
@@ -125,10 +138,48 @@ def check(project):
     return broken + [f"{path}: {problem}" for path, problem in sorted(problems)]
 
 
+def credits(project):
+    """Return the credit lines owed, how many shipped files owe none, and the gaps (as `check`)."""
+    root = Path(project)
+    if not root.is_dir():
+        return [], 0, [f"{project}: not a folder"]
+    entries, broken = readable_entries(root)
+    listed = {entry["path"]: entry for entry in entries}
+    lines, free, gaps = set(), 0, set()  # gaps: (path, problem)
+    for path in present_files(root, SUFFIXES - SOUNDFONT_SUFFIXES):
+        if path not in listed:
+            gaps.add((path, f"no entry in {MANIFEST}"))
+            continue
+        owed, complete = [listed[path]], True
+        soundfonts = soundfonts_of(listed[path])
+        if soundfonts is None:
+            gaps.add((path, "soundfonts is not a list of paths"))
+            complete = False
+        for soundfont in soundfonts or []:
+            if soundfont in listed:
+                owed.append(listed[soundfont])
+            else:
+                gaps.add((soundfont, f"no entry in {MANIFEST}"))
+                complete = False
+        own = set()
+        for entry in owed:
+            # One line each, even when the manifest wraps the text.
+            attribution = " ".join(str(entry.get("attribution") or "").split())
+            if attribution:
+                own.add(f"{attribution} ({str(entry.get('licence') or '').strip()})")
+        lines |= own
+        free += complete and not own
+    return sorted(lines), free, broken + [f"{path}: {problem}" for path, problem in sorted(gaps)]
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("check").add_argument("project")
+    crediting = commands.add_parser("credits")
+    crediting.add_argument("project")
+    crediting.add_argument("--output", help="text file to write instead of stdout; "
+                                            "absolute, or relative to the project folder")
     adding = commands.add_parser("add")
     adding.add_argument("project")
     adding.add_argument("file", help="relative to the project folder, or absolute")
@@ -142,10 +193,20 @@ def main(argv=None):
     adding.add_argument("--loop", action="store_true", help="the file loops")
     args = vars(parser.parse_args(argv))
 
-    if args.pop("command") == "add":
+    command = args.pop("command")
+    if command == "add":
         add(**args)
         return 0
-    problems = check(args["project"])
+    if command == "credits":
+        lines, free, problems = credits(args["project"])
+        text = "".join(f"{line}\n" for line in lines)
+        if args["output"] is None:
+            sys.stdout.write(text)
+        elif Path(args["project"]).is_dir():
+            (Path(args["project"]) / args["output"]).write_text(text, encoding="utf-8")
+        print(f"files that need no credit: {free}", file=sys.stderr)
+    else:
+        problems = check(args["project"])
     for problem in problems:
         print(problem, file=sys.stderr)
     return 1 if problems else 0
