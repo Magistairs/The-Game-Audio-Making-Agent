@@ -19,6 +19,7 @@ import mido
 import licences
 import measure
 import score
+import setup_check
 import tools
 
 SAMPLE_RATE = 48000
@@ -37,11 +38,52 @@ def run(command):
         raise ValueError(f"{command[0]} failed:\n{result.stderr.strip()}")
 
 
+def licensed_soundfonts(project):
+    return [
+        entry
+        for entry in licences.load(project)
+        if entry["kind"] == "soundfont" and str(entry.get("licence") or "").strip()
+    ]
+
+
+def find_soundfont(project, soundfont):
+    """Return the path of the SoundFont to use.
+
+    A path is kept as it is. A bare file name is searched in the SoundFont folders. Without
+    either, the only licensed SoundFont of the manifest is used.
+    """
+    omitted = soundfont is None
+    if omitted:
+        paths = [entry["path"] for entry in licensed_soundfonts(project)]
+        if len(paths) != 1:
+            raise ValueError(
+                f"--soundfont is needed: {licences.MANIFEST} has {len(paths)} licensed "
+                f"SoundFonts: {', '.join(paths) or 'none'}"
+            )
+        soundfont = paths[0]
+    # A file at the root of the project is a relative path, not a name to search for.
+    if Path(soundfont).name == soundfont and not (project / soundfont).is_file():
+        found = setup_check.installed_soundfonts(project, soundfont)
+        if not found:
+            folders = ", ".join(map(str, setup_check.soundfont_folders(project)))
+            others = ", ".join(map(str, setup_check.installed_soundfonts(project)))
+            raise ValueError(
+                f"{soundfont}: no SoundFont of that name in {folders}. "
+                f"SoundFonts found there: {others or 'none'}"
+            )
+        if len(found) > 1:
+            matches = ", ".join(map(str, found))
+            raise ValueError(f"{soundfont}: several SoundFonts, give a full path: {matches}")
+        soundfont = found[0]
+    if omitted:
+        print(f"SoundFont: {project / soundfont}")
+    return soundfont
+
+
 def soundfont_entry(project, soundfont):
     path = licences.manifest_path(project, soundfont)
-    for entry in licences.load(project):
-        licensed = str(entry.get("licence") or "").strip()
-        if entry["path"] == path and entry["kind"] == "soundfont" and licensed:
+    for entry in licensed_soundfonts(project):
+        if entry["path"] == path:
             return entry
     raise ValueError(
         f"{path}: no licence entry in {licences.MANIFEST}. Record it first with "
@@ -119,6 +161,7 @@ def render(project, song, soundfont, output):
 
     Return the exit code of the measurement.
     """
+    soundfont = find_soundfont(project, soundfont)
     licence = soundfont_entry(project, soundfont)
     soundfont = project / soundfont
     if not soundfont.is_file():
@@ -202,9 +245,9 @@ def main(argv=None):
     )
     parser.add_argument(
         "--soundfont",
-        required=True,
-        help=f"SoundFont listed in the manifest; {relative}. Outside the project, "
-        "the manifest matches it by file name",
+        help=f"SoundFont listed in the manifest: its file name, with or without extension, or "
+        f"a path, {relative}. Outside the project, the manifest matches it by file name. "
+        "Optional when the manifest has one licensed SoundFont",
     )
     parser.add_argument("-o", "--output", required=True, help=f"OGG file to write; {relative}")
     args = parser.parse_args(argv)

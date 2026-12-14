@@ -34,12 +34,21 @@ def has_tool(name):
     return True
 
 
-def installed_soundfonts(project):
-    """Return the usable SoundFonts. Print a line for each one skipped because of its name."""
+def soundfont_folders(project):
+    return [project / name for name in licences.AUDIO_DIRS] + SOUNDFONT_DIRS
+
+
+def installed_soundfonts(project, wanted=None):
+    """Return the usable SoundFonts. Print a line for each one skipped because of its name.
+
+    With `wanted`, a file name with or without its extension, only the files that have it.
+    """
     found = {}  # real file: the path listed for it
-    for folder in [project / name for name in licences.AUDIO_DIRS] + SOUNDFONT_DIRS:
+    for folder in soundfont_folders(project):
         for path in sorted(folder.rglob("*")):
             if path.suffix.lower() not in licences.SOUNDFONT_SUFFIXES or not path.is_file():
+                continue
+            if wanted is not None and wanted not in (path.name, path.stem):
                 continue
             # Sub-folders come from the same pack as the file. as_posix: a Windows separator is fine.
             name = path.relative_to(folder).as_posix()

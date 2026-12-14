@@ -118,7 +118,9 @@ Plus one shared measurement tool used by every process. SFX synthesis is not reb
   (gain per instrument from the song's `MIX`), wraps the tail that rings past the end back
   onto the start of the loop and exports an OGG at the `music` loudness target. The loop is
   measured, loop seam included, then written and recorded with the licence and attribution of
-  its SoundFont, which needs a licence entry first. No WAV is kept.
+  its SoundFont, which needs a licence entry first. No WAV is kept. `--soundfont` takes a path
+  or a file name, searched in the project's audio folders and the system SoundFont folders, and
+  may be omitted when the manifest has one licensed SoundFont.
 - **Shared measurement tool** (`scripts/measure.py`, targets in
   `scripts/measure_targets.json`): reports duration, sample and true peak, loudness (maximum
   momentary for a one-shot sound effect, integrated for a loop or music), leading and trailing
