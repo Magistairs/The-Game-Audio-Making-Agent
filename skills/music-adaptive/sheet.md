@@ -25,6 +25,6 @@ No re-orchestrated variants, stingers or transitions, and no runtime playback or
 ## Output check
 
 The full loop and each variant: `scripts/measure.py --category music --loop` (true peak,
-loudness, leading and trailing silence, loop seam). Each layer: true peak, loop seam and total
-silence only. If any file fails, nothing is written or recorded. The check does not judge how
-the music sounds.
+clipped runs, DC offset, loudness, leading, trailing and inner silence, loop seam). Each layer:
+true peak, clipped runs, DC offset, loop seam and total silence only. If any file fails, nothing
+is written or recorded. The check does not judge how the music sounds.

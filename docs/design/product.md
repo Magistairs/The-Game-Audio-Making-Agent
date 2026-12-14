@@ -126,12 +126,18 @@ Plus one shared measurement tool used by every process. SFX synthesis is not reb
 - **Shared measurement tool** (`scripts/measure.py`, targets in
   `scripts/measure_targets.json`): reports duration, sample and true peak, loudness (maximum
   momentary for a one-shot sound effect, integrated for a loop or music), leading and trailing
-  silence, and the loop seam jump. It fails on a true peak
+  silence, clipped runs, DC offset, the longest inner silence and the loop seam jump. It fails on
+  any clipped run (3 samples or more in a row at full scale: a clean peak touches it once or
+  twice), a DC offset above 1 % of full scale in a channel (it eats headroom and clicks at start
+  and stop), an inner silence longer than the category's `max_inner_silence_s` (0.2 s for SFX,
+  which leaves room for the gap of a double beep; 1 s for music, one beat at 60 BPM; a shorter
+  dip than 1 ms is a wave crossing zero), a true peak
   above -1 dBTP, a loudness more than 2 LU from the category target (`ui` -20, `impact` -16,
   `music` -18 LUFS; not checked under 400 ms), leading or trailing silence below -60 dBFS
   longer than the category limit (0.1 s for SFX, 0.5 s for music), or a clicking loop seam.
   Duration is reported, not checked. A layer is measured with no category target: true peak,
-  loop seam, and a refusal when the whole file is silent. `--all <project>` measures again every
+  clipped runs, DC offset, loop seam, and a refusal when the whole file is silent (a layer may
+  rest, so no silence length). `--all <project>` measures again every
   manifest entry that has a category, and names the files more than 2 LU from the median of
   their category as outliers.
 - **Score as code** (`scripts/score.py`, format in [score-format.md](../score-format.md)): a
@@ -259,8 +265,8 @@ Decisions (2026-12-13):
 - **Structure:** a new process `music-adaptive`, with its own skill and sheet, that reuses
   `scripts/render_music.py`.
 - **Measurement:** the full mix is checked against the `music` target. Each layer keeps the
-  mix gain and is checked only for true peak, silence and loop seam. A test checks that the
-  layers sum back to the full mix.
+  mix gain and is checked only for true peak, clipped runs, DC offset, total silence and loop
+  seam. A test checks that the layers sum back to the full mix.
 - **Sparse layers:** a layer is exempt from the leading and trailing silence limits of
   `music`, but a layer that is entirely silent is refused.
 - **Variants:** the existing tempo factor, plus a transposed variant (a whole number of

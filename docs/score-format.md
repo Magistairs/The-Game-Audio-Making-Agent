@@ -114,8 +114,8 @@ layer names made of `a-z`, `0-9`, `_` and `-`. The sum is exact before encoding,
 is lossy: a layered song is encoded at quality 10, and on the example above the decoded layers
 still differ from the decoded loop by up to about -35 dBFS (about -58 dBFS RMS).
 
-Each layer is measured for true peak, loop seam and total silence, not for loudness or for the
-length of its rests. If one file of the render fails, nothing is written.
+Each layer is measured for true peak, clipped runs, DC offset, loop seam and total silence, not
+for loudness or for the length of its rests. If one file of the render fails, nothing is written.
 
 ## Variants
 
@@ -149,6 +149,25 @@ the MIDI range 0..127 is an error that names the instrument, and no file is writ
 ```sh
 python3 scripts/score.py examples/night_walk.py -o night_walk_low.mid --transpose -3
 ```
+
+## Lint
+
+`scripts/lint_score.py` reads a song and, before any render, prints one line per fault of
+writing that its notes show:
+
+```sh
+python3 scripts/lint_score.py examples/night_walk.py
+```
+
+It exits 0 without findings, 1 with findings (0 with `--report`) and 2 when the song cannot be
+loaded. It reports: note time outside the major or natural minor scale of `key`, flat
+velocity, chords in the low register (a root and its fifth alone are not reported), an
+instrument that plays nothing, and one bar repeated many times in a row (a bar is 4 beats).
+Flat velocity is one finding for the whole song: it is reported only when every instrument
+with many notes keeps one single velocity (two such instruments may differ from each other).
+The drum kit is left out of it and has no pitch: only its repeats are checked, and whether it
+plays at all. The limits are the constants at the top of the script. A finding is a fact about
+the notes, which may be what the writer wants.
 
 ## Errors
 
