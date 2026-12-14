@@ -30,6 +30,8 @@ BITEXACT = ("-fflags", "+bitexact", "-flags:a", "+bitexact")
 
 
 def run(tool, *args, folder):
+    if tool == "plinkfx":
+        tools.require("node")  # its launcher fails with a raw error without it
     # The temporary folder as cwd: on Windows the npm shim would run a node.exe found in the cwd.
     result = subprocess.run(
         [tools.require(tool), *args], cwd=folder, capture_output=True, encoding="utf-8", errors="replace"

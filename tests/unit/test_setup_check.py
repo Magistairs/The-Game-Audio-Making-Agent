@@ -11,14 +11,14 @@ def test_lists_every_item_and_fails_with_install_lines_when_one_is_missing(monke
     path, plinkfx, fonts, game = (tmp_path / name for name in ("path", "plinkfx", "fonts", "game"))
     for folder in (path, plinkfx, fonts, game):
         folder.mkdir()
-    for tool in (path / "fluidsynth", path / "ffmpeg", plinkfx / "plinkfx"):
+    for tool in (path / "fluidsynth", path / "ffmpeg", path / "node", plinkfx / "plinkfx"):
         tool.touch(mode=0o755)
     monkeypatch.setenv("PATH", str(path))
     monkeypatch.setattr(tools.sys, "platform", "linux")
     monkeypatch.setattr(tools, "PLINKFX_DIR", plinkfx)
     monkeypatch.setattr(setup_check, "SOUNDFONT_DIRS", [fonts])
     monkeypatch.setattr(setup_check.importlib.util, "find_spec", lambda name: object())
-    items = ("fluidsynth", "ffmpeg", "plinkfx", "mido", "soundfont")
+    items = ("fluidsynth", "ffmpeg", "node", "plinkfx", "mido", "soundfont")
 
     # No SoundFont installed: the install lines, no record command.
     assert setup_check.main([str(game)]) == 1
@@ -46,6 +46,19 @@ def test_lists_every_item_and_fails_with_install_lines_when_one_is_missing(monke
     assert "ffmpeg: missing" in out
     assert all(line in out for line in tools.INSTALL_LINES["ffmpeg"])
     assert out.count(": ok") == len(items) - 1
+    (path / "ffmpeg").touch(mode=0o755)
+
+    # plinkfx is installed but cannot run without Node.js.
+    (path / "node").unlink()
+    assert setup_check.main([str(game)]) == 1
+    lines = capsys.readouterr().out.splitlines()
+    assert lines[2:6] == [
+        "node: missing",
+        "  Linux: sudo apt install nodejs npm",
+        "  Windows: winget install OpenJS.NodeJS.LTS",
+        "plinkfx: needs Node.js",
+    ]
+    (path / "node").touch(mode=0o755)
 
     (game / licences.MANIFEST).write_text("{", encoding="utf-8")
     assert setup_check.main([str(game)]) == 1

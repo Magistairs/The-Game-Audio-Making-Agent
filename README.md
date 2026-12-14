@@ -133,8 +133,8 @@ versioned cache path that changes on update). Run that line.
 
 Open Claude Code in your game project and ask, in your own words:
 
-1. **"Set up the audio tools."** The `setup` skill checks FluidSynth, ffmpeg, mido, plinkfx
-   and your SoundFonts, and lists what is missing with the install line for your system. A
+1. **"Set up the audio tools."** The `setup` skill checks FluidSynth, ffmpeg, mido, Node.js,
+   plinkfx and your SoundFonts, and lists what is missing with the install line for your system. A
    SoundFont must be recorded in the licence manifest before it is used: the skill asks you
    for its source, licence and credit, and records them when you agree.
 2. **"Add a coin pickup sound."** The `sfx-plinkfx` skill picks a sound from the plinkfx
