@@ -86,8 +86,8 @@ A value outside 1-127 is an error.
 ## Mix
 
 Next to `SONG`, the file may define `MIX`: the gain in dB of an instrument in the final mix,
-0 when absent. Only `scripts/render_music.py` (skill `music-soundfont`) reads it, not the
-MIDI file.
+0 when absent. Only `scripts/render_music.py` (skills `music-soundfont` and `music-adaptive`)
+reads it, not the MIDI file.
 
 ```python
 MIX = {"drums": -3, "lead": 2}
@@ -115,21 +115,34 @@ is lossy: a layered song is encoded at quality 10, and on the example above the 
 still differ from the decoded loop by up to about -35 dBFS (about -58 dBFS RMS).
 
 Each layer is measured for true peak, loop seam and total silence, not for loudness or for the
-length of its rests. If the loop or one layer fails, nothing is written.
+length of its rests. If one file of the render fails, nothing is written.
 
 ## Variants
 
-Two options of `scripts/score.py` make a variant without editing the song. They may be
+Next to `SONG`, the file may also define `VARIANTS`: named variants of the song, as
+`{variant name: {option: value}}`, with the options `tempo_factor` and `transpose` described
+below.
+
+```python
+VARIANTS = {"fast": {"tempo_factor": 1.25}, "low": {"transpose": -3}}
+```
+
+`scripts/render_music.py` writes one loop per variant named `<output name>-<variant>.ogg`, with
+the same `MIX`. Each is a loop of its own, at the `music` loudness target and measured like the
+full loop; it has no layers. Variant names are made of `a-z`, `0-9`, `_` and `-`, and differ
+from the layer names.
+
+The same two options of `scripts/score.py` make the MIDI file of a variant. They may be
 combined.
 
-`--tempo-factor` multiplies the tempo, for example a faster version for low health. It changes
-the length of the loop, so the variant is its own loop, not a layer:
+`--tempo-factor` (`tempo_factor`) multiplies the tempo, for example a faster version for low
+health. It changes the length of the loop, so the variant is its own loop, not a layer:
 
 ```sh
 python3 scripts/score.py examples/night_walk.py -o night_walk_fast.mid --tempo-factor 1.25
 ```
 
-`--transpose` shifts every pitched note by a whole number of semitones, negative to go down.
+`--transpose` (`transpose`) shifts every pitched note by a whole number of semitones, negative to go down.
 The drum kit is unchanged, and so is the key written in the MIDI file. A note pushed outside
 the MIDI range 0..127 is an error that names the instrument, and no file is written.
 
