@@ -35,5 +35,5 @@ Scope: aligned layers and variants from one score, plus measurement, picture, li
 
 - Keep shared design docs to the designer's sync; feature PRs document in the skill or in
   `docs/<name>.md`.
-- Mark skill tickets that need the user in the loop for a human-run session at triage, before
-  they reach the unattended queue.
+- Send skill-prose tickets to the runner with `floor:top`, never to Sonnet; keep a human-run
+  session for tickets where the human must give something (a taste choice, a listening check).
