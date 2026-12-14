@@ -7,7 +7,10 @@ be measured, 2 the project could not be measured.
 
 import argparse
 import array
+import cmath
 import json
+import math
+import operator
 import os
 import re
 import statistics
@@ -28,6 +31,11 @@ LOUDNESS_TOLERANCE_LU = 2.0
 MIN_LOUDNESS_S = 0.4
 # The steps between neighbouring samples this close to the seam say what is normal there.
 SEAM_WINDOW_S = 0.01
+# --describe is for sound effects (docs/describe.md).
+MAX_DESCRIBE_S = 10
+LEVEL_BLOCK_S = 0.01  # the level is the RMS of blocks this long
+RING_DROP_DB = 40
+BAND_LIMITS_HZ = (250, 4000)  # where the middle band starts and where the high band starts
 # A clean peak touches full scale for one sample, two at most: three in a row is a flattened wave.
 CLIP_MIN_RUN = 3
 # 1 % of full scale (-40 dBFS): above it an offset eats headroom and clicks at start and stop.
@@ -136,7 +144,63 @@ def seam(samples, channels, window):
         yield abs(data[0] - data[-1]) / 32768, max(steps, default=0) / 32768
 
 
-def measure(path, loop, targets):
+def fft(values, turns):
+    """Radix-2 FFT of a power-of-two number of values; turns holds exp(-2πik/n) for k < n/2."""
+    if len(values) == 1:
+        return values
+    even = fft(values[::2], turns[::2])
+    odd = list(map(operator.mul, fft(values[1::2], turns[::2]), turns))
+    return list(map(operator.add, even, odd)) + list(map(operator.sub, even, odd))
+
+
+def power_spectrum(samples, channels):
+    """Energy of the whole sound in each frequency bin up to Nyquist, all channels added."""
+    size = 1 << (len(samples) // channels - 1).bit_length()
+    turns = [cmath.exp(-2j * math.pi * k / size) for k in range(size // 2)]
+    power = [0.0] * (size // 2 + 1)
+    for channel in range(channels):
+        data = samples[channel::channels].tolist()
+        bins = fft(data + [0] * (size - len(data)), turns)
+        for k in range(len(power)):
+            # Every bin but the first and the last also stands for its negative frequency.
+            power[k] += abs(bins[k]) ** 2 * (1 if k in (0, size // 2) else 2)
+    return power, size
+
+
+def describe(samples, channels, rate, leading, threshold_dbfs):
+    """The lines of --describe: the shape of a sound effect, in numbers.
+
+    leading is the number of silent frames before the first sound.
+    """
+    if len(samples) / channels / rate > MAX_DESCRIBE_S:
+        return [f"describe: refused, longer than {MAX_DESCRIBE_S} s (it is for sound effects)"]
+    sound = samples[leading * channels :]
+    if not sound:
+        return [f"describe: n/a (no sound above {threshold_dbfs} dBFS)"]
+    size = round(LEVEL_BLOCK_S * rate) * channels
+    blocks = (sound[i : i + size] for i in range(0, len(sound), size))
+    levels = [sum(s * s for s in block) / len(block) for block in blocks]  # mean square
+    loudest = levels.index(max(levels))
+    floor = levels[loudest] * 10 ** (-RING_DROP_DB / 10)
+    last = max(i for i, level in enumerate(levels) if level > floor)
+    attack = loudest * size / channels / rate
+    ring = min((last + 1) * size, len(sound)) / channels / rate - attack
+
+    power, bins = power_spectrum(samples, channels)
+    total = sum(power)
+    centre = sum(k * p for k, p in enumerate(power)) * rate / bins / total
+    low, high = (math.ceil(limit * bins / rate) for limit in BAND_LIMITS_HZ)  # first bins
+    low_hz, high_hz = BAND_LIMITS_HZ
+    bands = {
+        f"low band (under {low_hz} Hz)": power[:low],
+        f"middle band ({low_hz} to {high_hz} Hz)": power[low:high],
+        f"high band (from {high_hz} Hz)": power[high:],
+    }
+    lines = [f"attack: {attack:.3f} s", f"ring: {ring:.3f} s", f"centre: {centre:.0f} Hz"]
+    return lines + [f"{name}: {100 * sum(band) / total:.1f} %" for name, band in bands.items()]
+
+
+def measure(path, loop, targets, with_description=False):
     with tempfile.TemporaryDirectory() as folder:
         decoded = Path(folder) / "decoded.wav"
         log = run_ffmpeg(path, decoded)
@@ -173,6 +237,9 @@ def measure(path, loop, targets):
             jump > max(targets["loop_click_floor"], targets["loop_click_ratio"] * step)
             for jump, step in seams
         )
+    if with_description:
+        threshold = targets["silence_threshold_dbfs"]
+        result["description"] = describe(samples, channels, rate, leading, threshold)
     return result, clicks
 
 
@@ -302,13 +369,18 @@ def main(argv=None):
     parser.add_argument("--category", choices=targets["categories"])
     parser.add_argument("--loop", action="store_true", help="also check the loop seam")
     parser.add_argument(
+        "--describe",
+        action="store_true",
+        help="also print the attack, ring, centre and bands of a sound effect",
+    )
+    parser.add_argument(
         "--all", metavar="PROJECT",
         help="measure every sound of the project's licence manifest, instead of one file",
     )
     args = parser.parse_args(argv)
     if args.all is not None:
-        if args.file or args.category or args.loop:
-            parser.error("--all takes no file, --category or --loop")
+        if args.file or args.category or args.loop or args.describe:
+            parser.error("--all takes no file, --category, --loop or --describe")
         try:
             return measure_all(args.all, targets)
         except tools.MissingTool as error:
@@ -318,10 +390,11 @@ def main(argv=None):
         parser.error("the file and --category are required")
 
     try:
-        result, clicks = measure(args.file, args.loop, targets)
+        result, clicks = measure(args.file, args.loop, targets, args.describe)
     except (tools.MissingTool, ValueError) as error:
         print(error, file=sys.stderr)
         return 2
+    description = result.pop("description", [])
     metric = loudness_metric(args.category, args.loop)
     for name in ("integrated loudness", "max momentary loudness"):
         if name != metric:
@@ -336,6 +409,8 @@ def main(argv=None):
     failures = list(defects(result, clicks, targets["categories"][args.category], metric))
     for failure in failures:
         print(f"FAIL {failure}")
+    for line in description:
+        print(line)
     return 1 if failures else 0
 
 

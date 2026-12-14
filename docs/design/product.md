@@ -139,9 +139,10 @@ Plus one shared measurement tool used by every process. SFX synthesis is not reb
   longer than the category limit (0.1 s for SFX, 0.5 s for music), or a clicking loop seam.
   Duration is reported, not checked. A layer is measured with no category target: true peak,
   clipped runs, DC offset, loop seam, and a refusal when the whole file is silent (a layer may
-  rest, so no silence length). `--all <project>` measures again every
-  manifest entry that has a category, and names the files more than 2 LU from the median of
-  their category as outliers.
+  rest, so no silence length). `--describe` adds the shape of a sound effect in numbers
+  ([describe.md](../describe.md)): attack, ring time, spectral centre and the energy in three
+  bands. `--all <project>` measures again every manifest entry that has a category, and names the
+  files more than 2 LU from the median of their category as outliers.
 - **Score as code** (`scripts/score.py`, format in [score-format.md](../score-format.md)): a
   Python `SONG` dictionary becomes a type 1 MIDI file, one track per instrument, with a
   General MIDI drum kit on channel 10, velocity per instrument and per note, and two variants
