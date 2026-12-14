@@ -20,6 +20,7 @@ import tools
 OUTPUT_DIR = "assets/audio"
 CATEGORIES = ("ui", "impact")  # the sound effect targets of measure_targets.json
 OGG_QUALITY = "6"
+FORMATS = {"ogg": (".ogg",), "wav": (".wav",), "both": (".wav", ".ogg")}  # --format
 # Kept under the true peak limit of measure.py: the Vorbis encoder can raise the peak a little.
 PEAK_HEADROOM_DB = 0.5
 # Share of the silence limit left after a trim: the OGG can measure slightly more silence.
@@ -95,10 +96,10 @@ def copy_recipe(project, recipe, folder):
     return name, file.relative_to(root).as_posix()
 
 
-def check_overwrite(project, name, source):
+def check_overwrite(project, name, source, suffixes):
     """Refuse to replace a sound of the project that the manifest records from another source."""
     root = Path(project)
-    targets = [root / OUTPUT_DIR / (name + suffix) for suffix in (".wav", ".ogg")]
+    targets = [root / OUTPUT_DIR / (name + suffix) for suffix in suffixes]
     for entry in licences.load(project):
         recorded = root / entry["path"]
         # samefile, not the names: on Windows and macOS, Coin.wav is coin.wav.
@@ -110,7 +111,7 @@ def check_overwrite(project, name, source):
                 )
 
 
-def make(project, sound, category, replace=False, variants=1):
+def make(project, sound, category, replace=False, suffixes=FORMATS["both"], variants=1):
     with tempfile.TemporaryDirectory() as folder:
         name, source = sound, f"plinkfx sound {sound}"
         if sound.endswith(".json"):
@@ -119,7 +120,7 @@ def make(project, sound, category, replace=False, variants=1):
         names = [name] if variants == 1 else [f"{name}-{n}" for n in range(1, variants + 1)]
         if not replace:
             for target_name in names:
-                check_overwrite(project, target_name, source)
+                check_overwrite(project, target_name, source, suffixes)
         loop = json.loads(run("plinkfx", "show", sound, folder=folder)).get("loop")
         files = []
         for take, target_name in enumerate(names):
@@ -129,18 +130,21 @@ def make(project, sound, category, replace=False, variants=1):
             set_gain(wav, category, loop, folder)
             if not loop:  # a cut would break the loop
                 trim_silence(wav, category, folder)
-            run(
-                "ffmpeg", "-nostdin", "-v", "error", "-i", wav.name, "-c:a", "libvorbis", "-q:a", OGG_QUALITY,
-                *BITEXACT, ogg.name, folder=folder,
-            )
+            if ogg.suffix in suffixes:
+                run(
+                    "ffmpeg", "-nostdin", "-v", "error", "-i", wav.name, "-c:a", "libvorbis", "-q:a", OGG_QUALITY,
+                    *BITEXACT, ogg.name, folder=folder,
+                )
             for file in (wav, ogg):
+                if file.suffix not in suffixes:
+                    continue
                 print(f"{file.name}:", flush=True)
                 code = measure.main([str(file), "--category", category] + (["--loop"] if loop else []))
                 if code:
                     if variants > 1:
                         print(f"variant {target_name} failed: no variant was written")
                     return code
-            files += [wav, ogg]
+                files.append(file)
         licences.load(project)  # a broken manifest must fail before a file is in the project
         output = Path(project) / OUTPUT_DIR
         output.mkdir(parents=True, exist_ok=True)
@@ -179,6 +183,7 @@ def main(argv=None):
     )
     parser.add_argument("--category", choices=CATEGORIES, help="loudness target (required to render)")
     parser.add_argument("--replace", action="store_true", help="overwrite a sound that has another source")
+    parser.add_argument("--format", choices=FORMATS, default="both", help="file format written (default: both)")
     parser.add_argument(
         "--variants", type=int, choices=range(1, 5), default=1,
         help="takes of a repeated sound, written as <name>-1 to <name>-N (default 1: <name>)",
@@ -199,7 +204,7 @@ def main(argv=None):
     try:
         if args.list is not None:
             return list_sounds(args.list)
-        return make(args.project, args.name, args.category, args.replace, args.variants)
+        return make(args.project, args.name, args.category, args.replace, FORMATS[args.format], args.variants)
     # KeyError and TypeError: a manifest that is JSON but not in the manifest format.
     except (tools.MissingTool, ValueError, OSError, KeyError, TypeError) as error:
         print(repr(error) if isinstance(error, (KeyError, TypeError)) else error, file=sys.stderr)
