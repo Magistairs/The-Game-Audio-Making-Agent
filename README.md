@@ -196,6 +196,10 @@ python3 scripts/measure.py <file> --category ui|impact|music [--loop]
 # Measure every sound of a project's manifest and name those that stand out in their category
 python3 scripts/measure.py --all <project>
 
+# Draw the waveform and spectrogram of a file, or of two on the same scales
+# (how to read it: docs/picture.md)
+python3 scripts/picture.py <file> <output.png> [--against <other file>]
+
 # Check that every audio file and SoundFont of a project has a licence entry
 python3 scripts/licences.py check <project>
 
