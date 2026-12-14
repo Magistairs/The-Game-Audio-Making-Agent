@@ -152,6 +152,8 @@ A mistake in the structure of the song gives one sentence. `scripts/score.py` an
 | `SONG['sections'] must be a non-empty dictionary` | define at least one section |
 | `SONG['form'] must be a non-empty list of section names` | list the sections to play |
 | `SONG['form']: unknown section <name>, the sections are <names>` | fix the name in `form`, or add the section |
+| `SONG['key']: unknown key <value>, ...` | write the key as in [the keys of `SONG`](#keys-of-song) |
+| `instrument <name>: program must be a whole number from 0 to 127, not <value>` | fix the program or the kit of the instrument |
 
 `scripts/score.py` also prints `<file>: cannot read the song file (<reason>)` for a missing or
 unreadable file. Any other exception raised by the code of the song keeps its traceback in

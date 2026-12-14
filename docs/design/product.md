@@ -107,7 +107,8 @@ Plus one shared measurement tool used by every process. SFX synthesis is not reb
   sound that fails is not written, and the skill offers another one (or, for a recipe of the
   project, a change to it). It refuses to overwrite a sound of the project that the manifest
   records from another source (a catalogue sound and a recipe of the same name, for example)
-  unless `--replace` is given. `--list [category]` prints the pinned plinkfx catalogue (name,
+  unless `--replace` is given. `--variants N` (2 to 4) writes plinkfx takes of a repeated sound
+  as `<name>-1` to `<name>-N`, all or none. `--list [category]` prints the pinned plinkfx catalogue (name,
   category, description), so that an agent under a command allowlist can pick a sound without
   running plinkfx itself. It checks for Node.js before running plinkfx and gives its install
   line when it is missing.
