@@ -191,6 +191,10 @@ python3 scripts/render_music.py <project> <song.py> --soundfont <file.sf2> -o <l
 # Measure a file; fails on a technical defect (targets in scripts/measure_targets.json)
 python3 scripts/measure.py <file> --category ui|impact|music [--loop]
 
+# Draw the waveform and spectrogram of a file, or of two on the same scales
+# (how to read it: docs/picture.md)
+python3 scripts/picture.py <file> <output.png> [--against <other file>]
+
 # Check that every audio file and SoundFont of a project has a licence entry
 python3 scripts/licences.py check <project>
 
