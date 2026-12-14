@@ -1,4 +1,3 @@
-import importlib
 import runpy
 import sys
 from collections import namedtuple
@@ -120,7 +119,7 @@ def test_the_credits_known_by_the_setup_skill_are_safe_in_the_record_command():
     assert not [value for value in values if any(map(setup_check.is_unsafe, value))]
 
 
-def test_python_version_check_exits_on_old_version(monkeypatch, capsys, tmp_path):
+def test_python_version_check_exits_on_old_version(monkeypatch, capsys):
     """setup_check.py prints 'python: too old (X.Y, needs 3.12)' and exits 1 on older Python."""
     # Fake an old Python version (only major and minor are read)
     monkeypatch.setattr(sys, "version_info", _VersionInfo(3, 11, 0))

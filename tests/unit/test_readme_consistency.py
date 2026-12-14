@@ -26,11 +26,7 @@ def test_readme_status_version_matches_plugin_json():
     # Find every version pattern (X.Y or X.Y.Z) inside the status span
     versions = re.findall(r"\d+\.\d+(?:\.\d+)?", status_span)
 
-    # If no version in the status line, that's acceptable (carries no version at all)
-    if not versions:
-        return
-
-    # Every version found must match the plugin version
+    # Every version found must match the plugin version; a status with no version passes
     for readme_version in versions:
         assert readme_version == plugin_version, (
             f"README status version ({readme_version}) differs from plugin.json ({plugin_version})"
