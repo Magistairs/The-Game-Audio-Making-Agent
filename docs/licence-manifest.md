@@ -83,3 +83,45 @@ and stderr says how many files need no credit. `--output <file>` writes the line
 It exits 1, after printing what it could, with one stderr line per gap, worded as in `check`: a
 file without an entry, a `soundfonts` name without an entry, or a broken manifest or
 `soundfonts` list. It does not look for the other problems of `check`: run that first.
+
+## Rebuilding
+
+```sh
+python3 scripts/rebuild.py <project> [--check] [--only <path or pattern>]
+```
+
+`rebuild.py` renders each `sfx` and `music` entry again from its recorded source, with the script
+that made it, and needs these keys:
+
+| Entry | Key | What it must hold |
+|---|---|---|
+| `sfx` | `source` | `plinkfx sound <name>` (catalogue name), or the path of a recipe `.json` file of the project |
+| `sfx` | `category` | `ui` or `impact` |
+| `music` | `source` | the path of a song `.py` file of the project |
+| `music` | `category` | `music` |
+| `music` | `soundfonts` | exactly one SoundFont, which has its own licensed entry |
+
+An entry missing one of them is skipped with the name of the key: nothing is guessed. Its `path`
+must be relative to the project. The file name of a sound effect must be the one its source gives
+(`<name>.ogg` or `.wav`, `<name>-N` for a variant). Adaptive music sets (a song with layers or
+variants) are not rebuilt. The song file is run as Python code, with `--check` too.
+
+It prints one line per file:
+
+- `same`: the render gives the same bytes;
+- `changed`: with duration, true peak and loudness before and after. Without `--check`, the file
+  is replaced and its entry updated (a swapped SoundFont changes the licence);
+- `skipped: <reason>`: the file and its entry are left alone.
+
+`--only` takes a `path` of the manifest, or a pattern with `*` and `?` (quote it). `--check`
+renders to a temporary folder and changes nothing in the project.
+
+It exits 1 when a file fails to render (a missing tool, SoundFont or source file, or a defect in
+the result): a failed file is listed as `skipped: <reason>`. With `--check`, it also exits 1 when
+a file would change; without it, a run that replaced changed files successfully exits 0. A file it
+cannot rebuild (a missing key, an adaptive set, a sound from a third-party pack) is listed as
+`skipped: <reason>` too but does not count. It exits 2 when the manifest is missing or broken, or
+when `--only` matches nothing, and 0 otherwise.
+
+Bytes can also differ between two machines with other versions of FluidSynth, ffmpeg or the
+SoundFont: `changed` does not mean the sound is audibly different. Listen before committing.

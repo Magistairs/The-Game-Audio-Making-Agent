@@ -200,6 +200,10 @@ python3 scripts/measure.py <file> --category ui|impact --describe
 # Measure every sound of a project's manifest and name those that stand out in their category
 python3 scripts/measure.py --all <project>
 
+# Render every sound of a project again from its recorded source; --check only reports which
+# would change (format: docs/licence-manifest.md)
+python3 scripts/rebuild.py <project> [--check] [--only <path or pattern>]
+
 # Draw the waveform and spectrogram of a file, or of two on the same scales
 # (how to read it: docs/picture.md)
 python3 scripts/picture.py <file> <output.png> [--against <other file>]
