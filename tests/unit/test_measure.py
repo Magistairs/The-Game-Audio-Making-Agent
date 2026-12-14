@@ -48,6 +48,9 @@ def test_reports_every_measure(tmp_path, capsys):
         "integrated loudness": -9.0,
         "leading silence": 0.2,
         "trailing silence": 0.1,
+        "clipped runs": 0,
+        "dc offset": 0.0,
+        "longest inner silence": 0.0,
         "loop seam jump": 0.0,
     }
     for name, value in expected.items():
@@ -93,6 +96,7 @@ def test_all_names_outliers_and_what_is_not_measured(tmp_path, capsys, monkeypat
         looped.append(loop)
         loudness = levels[path.name]
         result = {"duration": 1.0, "true peak": -6.0, "leading silence": 0.0, "trailing silence": 0.0}
+        result |= {"clipped runs": 0, "dc offset": 0.0, "longest inner silence": 0.0}
         return result | {"integrated loudness": loudness, "max momentary loudness": loudness}, False
 
     monkeypatch.setattr(measure, "measure", fake_measure)
@@ -119,16 +123,40 @@ def test_all_names_outliers_and_what_is_not_measured(tmp_path, capsys, monkeypat
     assert lines[-1] == "impact: 3 files, loudness -17.9 to -17.9 LUFS"
 
 
+def test_a_layer_may_rest_but_not_clip_or_be_offset(tmp_path):
+    # Clipped, then 2 s of rest, then a shifted part.
+    path = write_wav(tmp_path / "a.wav", sine(2.0, 1) + [0.0] * (RATE * 2) + [0.1] * RATE)
+
+    found = measure.defects(*measure.measure(path, False, measure.load_targets()))
+
+    assert [line.split(":")[0] for line in found] == ["true peak", "clipped runs", "dc offset"]
+
+
+def test_each_channel_is_checked_on_its_own():
+    stereo = array.array("h", [1000, -1000, 32767, 0, 32767, 0, 32767, 0])
+    text = measure.as_text(stereo)
+    assert measure.clipped_runs(stereo, 2, text) == 1
+    assert abs(measure.dc_offset(stereo, 2)) == pytest.approx((1000 + 3 * 32767) / 4 / 32768)
+    opposite = array.array("h", [1000, -1000] * 1000)  # the two offsets do not cancel out
+    assert abs(measure.dc_offset(opposite, 2)) == pytest.approx(1000 / 32768)
+
+
 @pytest.mark.parametrize(
     "samples, failures",
     [
         pytest.param(sine(ON_TARGET, 2), [], id="clean loop"),
         # Under the 400 ms block of ebur128: far louder than the target, but not checked.
         pytest.param(sine(MINUS_3_DB, 0.1), [], id="short sound"),
-        pytest.param(sine(2.0, 0.1), ["true peak"], id="short clipped sound"),
+        pytest.param(sine(2.0, 0.1), ["true peak", "clipped runs"], id="short clipped sound"),
+        pytest.param([0.02 + s for s in sine(ON_TARGET, 2)], ["dc offset"], id="offset"),
+        pytest.param(
+            sine(ON_TARGET, 1) + [0.0] * (RATE * 3 // 2) + sine(ON_TARGET, 1),
+            ["longest inner silence"],
+            id="hole",
+        ),
         # A bright loop has large steps between neighbours: not a click.
         pytest.param(sine(ON_TARGET * 0.7, 2, freq=8000), [], id="bright loop"),
-        pytest.param(sine(2.0, 2), ["true peak", "loudness"], id="clipped sine"),
+        pytest.param(sine(2.0, 2), ["true peak", "clipped runs", "loudness"], id="clipped sine"),
         pytest.param(sine(ON_TARGET / 2, 2), ["loudness"], id="too quiet"),
         pytest.param([0.0] * RATE + sine(ON_TARGET, 2), ["leading silence"], id="late start"),
         pytest.param(sine(ON_TARGET, 2) + [0.0] * RATE, ["trailing silence"], id="long tail"),

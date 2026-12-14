@@ -114,8 +114,8 @@ layer names made of `a-z`, `0-9`, `_` and `-`. The sum is exact before encoding,
 is lossy: a layered song is encoded at quality 10, and on the example above the decoded layers
 still differ from the decoded loop by up to about -35 dBFS (about -58 dBFS RMS).
 
-Each layer is measured for true peak, loop seam and total silence, not for loudness or for the
-length of its rests. If one file of the render fails, nothing is written.
+Each layer is measured for true peak, clipped runs, DC offset, loop seam and total silence, not
+for loudness or for the length of its rests. If one file of the render fails, nothing is written.
 
 ## Variants
 

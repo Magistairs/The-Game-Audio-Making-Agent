@@ -26,6 +26,6 @@ loop: see `music-adaptive`.
 
 ## Output check
 
-`scripts/measure.py --category music --loop`: true peak, loudness, leading and trailing
-silence, loop seam. If the loop fails, nothing is written. The check does not judge how the
-music sounds.
+`scripts/measure.py --category music --loop`: true peak, clipped runs, DC offset, loudness,
+leading, trailing and inner silence, loop seam. If the loop fails, nothing is written. The check
+does not judge how the music sounds.

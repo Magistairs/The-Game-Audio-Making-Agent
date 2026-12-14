@@ -16,6 +16,9 @@ CLEAN = {
     "max momentary loudness": -16.0,
     "leading silence": 0.0,
     "trailing silence": 0.0,
+    "clipped runs": 0,
+    "dc offset": 0.0,
+    "longest inner silence": 0.0,
 }
 
 
