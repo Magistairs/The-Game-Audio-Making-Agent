@@ -18,6 +18,7 @@ import subprocess
 import sys
 import tempfile
 import wave
+import zlib
 from pathlib import Path
 
 import licences
@@ -35,6 +36,17 @@ MAX_DESCRIBE_S = 10
 LEVEL_BLOCK_S = 0.01  # the level is the RMS of blocks this long
 RING_DROP_DB = 40
 BAND_LIMITS_HZ = (250, 4000)  # where the middle band starts and where the high band starts
+# A clean peak touches full scale for one sample, two at most: three in a row is a flattened wave.
+CLIP_MIN_RUN = 3
+# 1 % of full scale (-40 dBFS): above it an offset eats headroom and clicks at start and stop.
+MAX_DC_OFFSET = 0.01
+# A shorter quiet stretch is a wave crossing zero, not silence.
+MIN_SILENCE_S = 0.001
+# The full-scale samples in the text of as_text(): 32767, -32768 and -32767.
+FULL_SCALE = "翿耀老"
+CLIPPED_RUN = re.compile(f"[{FULL_SCALE}]{{{CLIP_MIN_RUN},}}")
+# Turns a signed byte into the unsigned byte 128 above it.
+ABOVE_128 = bytes(byte ^ 0x80 for byte in range(256))
 
 
 def load_targets():
@@ -68,10 +80,56 @@ def loudness_metric(category, loop):
     return "integrated loudness" if loop or category == "music" else "max momentary loudness"
 
 
-def silence_length(samples, channels, limit):
-    """Number of frames before the first sample louder than the limit."""
-    first = next((i for i, s in enumerate(samples) if abs(s) > limit), len(samples))
-    return first // channels
+def as_text(samples):
+    """One character per 16-bit sample, so that the string and regex engines scan them at C speed.
+
+    Two loud samples may merge into one character (a surrogate pair): never a full-scale or a
+    silent one, so runs of those keep their length.
+    """
+    return samples.tobytes().decode("utf-16-le", "surrogatepass")
+
+
+def clipped_runs(samples, channels, text):
+    if not any(value in text for value in FULL_SCALE):  # much faster than reading each channel
+        return 0
+    return sum(len(CLIPPED_RUN.findall(as_text(samples[c::channels]))) for c in range(channels))
+
+
+def sample_sum(samples):
+    """sum(samples), many times faster: adler32 adds up to 256 bytes exactly (modulo 65521)."""
+    data = samples.tobytes()
+    low, high = data[0::2], data[1::2].translate(ABOVE_128)
+    low_sum, high_sum = (
+        sum((zlib.adler32(part[i:i + 256]) & 0xFFFF) - 1 for i in range(0, len(part), 256))
+        for part in (low, high)
+    )
+    return low_sum + 256 * (high_sum - 128 * len(high))
+
+
+def dc_offset(samples, channels):
+    """The mean of the most shifted channel: opposite offsets must not cancel out."""
+    means = (sample_sum(samples[c::channels]) / (len(samples) // channels) for c in range(channels))
+    return max(means, key=abs) / 32768
+
+
+def silences(text, channels, limit, shortest):
+    """Frames of silence: before the first sound, after the last one, and the longest in between.
+
+    A silence between them shorter than `shortest` frames counts as none.
+    """
+    quiet = int(limit)
+    silent = "".join(chr(value & 0xFFFF) for value in range(-quiet, quiet + 1))
+    leading = len(text) - len(text.lstrip(silent))
+    trailing = len(text) - len(text.rstrip(silent))
+    inner = text.strip(silent)
+    # A run of 2 * step characters covers two neighbours of inner[::step]: look around those only.
+    step = shortest * channels // 2
+    one = f"[{re.escape(silent)}]"
+    longest = 0
+    for found in re.finditer(one + "{2,}", inner[::step]):
+        around = inner[max(found.start() - 1, 0) * step:(found.end() + 1) * step]
+        longest = max([longest, *map(len, re.findall(f"{one}{{{2 * step},}}", around))])
+    return leading // channels, trailing // channels, longest // channels
 
 
 def seam(samples, channels, window):
@@ -109,12 +167,14 @@ def power_spectrum(samples, channels):
     return power, size
 
 
-def describe(samples, channels, rate, threshold_dbfs):
-    """The lines of --describe: the shape of a sound effect, in numbers."""
+def describe(samples, channels, rate, leading, threshold_dbfs):
+    """The lines of --describe: the shape of a sound effect, in numbers.
+
+    leading is the number of silent frames before the first sound.
+    """
     if len(samples) / channels / rate > MAX_DESCRIBE_S:
         return [f"describe: refused, longer than {MAX_DESCRIBE_S} s (it is for sound effects)"]
-    first = silence_length(samples, channels, 32768 * 10 ** (threshold_dbfs / 20))
-    sound = samples[first * channels :]
+    sound = samples[leading * channels :]
     if not sound:
         return [f"describe: n/a (no sound above {threshold_dbfs} dBFS)"]
     size = round(LEVEL_BLOCK_S * rate) * channels
@@ -153,6 +213,8 @@ def measure(path, loop, targets, with_description=False):
     summary = log.rsplit("Summary:", 1)[1]
     limit = 32768 * 10 ** (targets["silence_threshold_dbfs"] / 20)
     duration = len(samples) / channels / rate
+    text = as_text(samples)
+    leading, trailing, inner = silences(text, channels, limit, round(MIN_SILENCE_S * rate))
     result = {
         "duration": duration,
         "sample peak": ebur128_value(summary, r"Sample peak:\s+Peak:"),
@@ -161,8 +223,11 @@ def measure(path, loop, targets, with_description=False):
             ebur128_value(summary, r"\bI:") if duration >= MIN_LOUDNESS_S else None
         ),
         "max momentary loudness": max_momentary(log) if duration >= MIN_LOUDNESS_S else None,
-        "leading silence": silence_length(samples, channels, limit) / rate,
-        "trailing silence": silence_length(samples[::-1], channels, limit) / rate,
+        "leading silence": leading / rate,
+        "trailing silence": trailing / rate,
+        "clipped runs": clipped_runs(samples, channels, text),
+        "dc offset": dc_offset(samples, channels),
+        "longest inner silence": inner / rate,
     }
     clicks = False
     if loop:
@@ -174,7 +239,7 @@ def measure(path, loop, targets, with_description=False):
         )
     if with_description:
         threshold = targets["silence_threshold_dbfs"]
-        result["description"] = describe(samples, channels, rate, threshold)
+        result["description"] = describe(samples, channels, rate, leading, threshold)
     return result, clicks
 
 
@@ -182,6 +247,10 @@ def defects(result, clicks, target=None, metric=None):
     """Without a target the file is a layer: quieter than the mix by design, and free to rest."""
     if result["true peak"] > MAX_TRUE_PEAK_DBTP:
         yield f"true peak: above {MAX_TRUE_PEAK_DBTP} dBTP"
+    if result["clipped runs"]:
+        yield f"clipped runs: {CLIP_MIN_RUN} or more samples in a row at full scale"
+    if abs(result["dc offset"]) > MAX_DC_OFFSET:
+        yield f"dc offset: more than {MAX_DC_OFFSET} of full scale"
     if target is None:
         if result["leading silence"] >= result["duration"]:
             yield "silence: the whole file is silent"
@@ -195,6 +264,8 @@ def defects(result, clicks, target=None, metric=None):
         for name in ("leading silence", "trailing silence"):
             if result[name] > target["max_silence_s"]:
                 yield f"{name}: longer than {target['max_silence_s']} s"
+        if result["longest inner silence"] > target["max_inner_silence_s"]:
+            yield f"longest inner silence: longer than {target['max_inner_silence_s']} s"
     if clicks:
         yield "loop seam: the jump from the last sample to the first clicks"
 
@@ -207,6 +278,8 @@ UNITS = {
     "max momentary loudness": "LUFS",
     "leading silence": "s",
     "trailing silence": "s",
+    "dc offset": "of full scale",
+    "longest inner silence": "s",
     "loop seam jump": "of full scale",
 }
 
@@ -329,6 +402,8 @@ def main(argv=None):
     for name, value in result.items():
         if value is None:  # only the loudness can be missing
             print(f"{name}: n/a (shorter than {MIN_LOUDNESS_S} s)")
+        elif name == "clipped runs":
+            print(f"{name}: {value}")
         else:
             print(f"{name}: {value:.3f} {UNITS[name]}")
     failures = list(defects(result, clicks, targets["categories"][args.category], metric))
