@@ -3,7 +3,8 @@
 ## Run mode
 
 Unattended, once FluidSynth, ffmpeg, mido and a SoundFont with a licence entry are installed
-and recorded. Listening to the result stays human.
+and recorded. Listening to the result stays human. Recording a music style in
+`audio/audio-direction.json` needs the user; unattended, the file is never written or changed.
 
 ## Cost and API keys
 

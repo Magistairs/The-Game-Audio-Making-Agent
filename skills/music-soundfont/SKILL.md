@@ -13,12 +13,25 @@ is missing, run the `setup` skill: never install or download anything.
    must crossfade with another loop of the project. Ask for what is not given. When nobody can
    answer (unattended run), take each from the project's design documents, or else assume it
    (instruments: acoustic piano, acoustic bass, strings), and state each assumption in your
-   report. When the project has `audio/audio-direction.json` ([format](../../docs/audio-direction.md)),
-   its style and mood give the SoundFont, instruments, tempo range and key: follow them.
-   When the new loop must crossfade with an existing one, read that song file first and keep its
-   key, chords, tempo and length (see *Several moods of one theme* below).
-   Without an audio direction file, pick General MIDI programs that fit the style, numbered from
-   0 as in the score format:
+   report. When the new loop must crossfade with an existing one, read that song file first and
+   keep its key, chords, tempo and length (see *Several moods of one theme* below).
+
+   **Audio direction:** `audio/audio-direction.json` ([format](../../docs/audio-direction.md)).
+
+   - **The file exists:** its style gives the SoundFont and instruments, its mood the tempo
+     range and key: write the song with them. Ask which style and mood when the request does
+     not settle it, and before adding one (unattended: take the closest, and say so). If
+     `direction.py` reports problems in the file, show them and repair it only once the user agrees.
+   - **No file, the user can answer:** ask for the style in open questions (what the game is,
+     what the music is for, references). Propose the SoundFont (step 3), the instruments and,
+     for each use the user names, a mood with a tempo range and a key (moods that crossfade
+     share the key, and a tempo or a 2:1 ratio). Show the whole file, write it only after the
+     user agrees, then run `direction.py check "<project folder>"` (as `song` in step 2).
+   - **No file, nobody to answer:** fall back as above, and report that the project has no
+     audio direction. Never write the file.
+
+   For that proposal, or without a file, pick General MIDI programs that fit the style,
+   numbered from 0 as in the score format:
 
    | Style | Programs | Drum kit |
    |---|---|---|
@@ -39,6 +52,11 @@ is missing, run the `setup` skill: never install or download anything.
    given by the user describes a track, never copy its melody. End the song so that it leads
    back to its start, since it loops.
 
+   With a direction file, check the song before rendering, after the cautions of steps 3 (names)
+   and 4 (Python code, `python` on Windows). Fix a `FAIL` in the song, or ask the user before
+   changing the direction (unattended: never change it):
+   `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/direction.py" song "<project folder>" audio/src/theme.py --style "<style>" --mood "<mood>"`
+
    **Several moods of one theme.** Loops a game crossfades between (calm, action, epic of one
    place) share the key, the chord progression, the tempo (or a 2:1 ratio), the number of bars
    of the loop and the theme (melody and bass roots). They differ by instruments, density,
@@ -46,12 +64,15 @@ is missing, run the `setup` skill: never install or download anything.
    copy it, then change the arrangement, keeping the chords bar for bar. Model:
    `${CLAUDE_PLUGIN_ROOT}/examples/music/darksynth-scifi/` (one theme and bass line in E minor,
    arranged three ways; its tempos differ, do not copy that).
-3. **Choose a SoundFont** that fits the game, among those listed with `"kind": "soundfont"` in
-   the project's `audio-licences.json`. Without an entry the render stops: run the `setup`
-   skill, which records one with the user's agreement. Never guess a licence.
-   If the SoundFont's file name (or a sub-folder name) has a control character, newline
-   included, or one of ``$ ` " \ ; & | < > ( )``, never put it in a shell command: stop and
-   ask the user to rename it.
+   With a direction file, these moods are the `moods` of its style, each with its tempo and key;
+   when they cannot crossfade, tell the user (changing them is a change of direction).
+3. **Choose a SoundFont** that fits the game (with a direction file: the style's), among those
+   listed with `"kind": "soundfont"` in the project's `audio-licences.json`. Without an entry
+   the render stops: run the `setup` skill, which records one with the user's agreement. Never
+   guess a licence.
+   If the SoundFont's file name (or a sub-folder name), or a style or mood name of the direction
+   file, has a control character, newline included, or one of ``$ ` " \ ; & | < > ( )``, never
+   put it in a shell command: stop and ask the user to rename it.
    Pass its name to `--soundfont`.
 4. **Render** (`python` instead of `python3` on Windows). The song file is run as Python code:
    if neither you nor the user wrote it in this session, read it before rendering (accepted
@@ -83,7 +104,8 @@ is missing, run the `setup` skill: never install or download anything.
    clickable in a terminal) and, in an interactive session, offer to play it
    (`ffplay -nodisp -autoexit -loop 2 <file>` to hear the seam). Report the measured values,
    what to listen for (loop point, balance), and the chosen instruments (General MIDI name and
-   program, drum kit) with their style, so that the user can ask for others. If the user hears
+   program, drum kit) with their style, so that the user can ask for others. Name the style and
+   mood of the direction used, or say that the project has no audio direction. If the user hears
    clipping or dropouts the measurements do not show, check the file before changing the song,
    since playback in a virtual machine often stutters:
    `ffmpeg -hide_banner -i <file> -af astats=measure_perchannel=none,silencedetect=n=-60dB:d=0.02 -f null -`
