@@ -7,12 +7,14 @@ Exit code: 0 every file is written and recorded, 1 one has a defect, 2 it could 
 """
 
 import argparse
+import os
 import re
 import runpy
 import shutil
 import subprocess
 import sys
 import tempfile
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import mido
@@ -31,6 +33,8 @@ OGG_QUALITY = 5
 # For a song with layers, loop and layers alike: the layers only sum to the loop as closely as
 # Vorbis keeps each of them, so it gets its highest quality (files about 3 times larger).
 LAYERED_OGG_QUALITY = 10
+# Each FluidSynth process holds the whole SoundFont: this bounds the memory of a render.
+MAX_PARALLEL_STEMS = 4
 
 
 def run(command):
@@ -98,7 +102,7 @@ def render_stems(midi, soundfont, folder):
     tempo = next(m.tempo for m in conductor if m.type == "set_tempo")
     tail = round(mido.second2tick(TAIL_SECONDS, midi.ticks_per_beat, tempo))
     fluidsynth = tools.require("fluidsynth")
-    stems = []
+    commands, stems = [], []
     for number, track in enumerate(midi.tracks):
         end = track[-1].copy(time=track[-1].time + tail)  # end_of_track
         stem = mido.MidiFile(ticks_per_beat=midi.ticks_per_beat)
@@ -106,11 +110,18 @@ def render_stems(midi, soundfont, folder):
         source, wav = folder / f"stem{number}.mid", folder / f"stem{number}.wav"
         stem.save(source)
         command = [fluidsynth, "-ni", "-F", str(wav), "-O", "float", "-r", str(SAMPLE_RATE)]
-        run(command + [str(soundfont), str(source)])
+        commands.append(command + [str(soundfont), str(source)])
+        stems.append(wav)
+
+    def render_stem(command, wav, track):
+        run(command)
         if not wav.is_file():
             raise ValueError(f"fluidsynth wrote no audio for the instrument {track.name!r}")
-        stems.append(wav)
-    return stems
+        return wav
+
+    # On a failure, map cancels the stems not started yet and the pool waits for the others.
+    with ThreadPoolExecutor(min(MAX_PARALLEL_STEMS, os.cpu_count() or 1)) as pool:
+        return list(pool.map(render_stem, commands, stems, midi.tracks))
 
 
 def mix(stems, gains, samples, output):
