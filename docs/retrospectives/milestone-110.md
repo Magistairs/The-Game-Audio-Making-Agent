@@ -21,7 +21,7 @@ Scope: aligned layers and variants from one score, plus measurement, picture, li
   (`docs/design/stack.md`, rules for the implementer).
 - **Tickets that need Opus inline.** #140 and #148 (skills that talk with the user) cannot go
   to unattended Sonnet; the implementer stopped on #140 twice (#176, #183, both refused as
-  routing gaps). They remain open and need a human-run session.
+  routing gaps). They go back to the runner with `floor:top` (#140 now has PR #205).
 - **Late review feedback.** PR #185 (rebuild.py, #154) came back from human review for its
   exit codes, then hit two base conflicts in a row.
 - **Refused shell calls.** Each of the 3 playtester runs had a refused `git grep` with a
