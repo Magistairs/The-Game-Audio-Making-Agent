@@ -1,9 +1,17 @@
 """List what is needed to make audio and how to install what is missing. Installs nothing."""
 
+import sys
+
+MIN_PYTHON = (3, 12)
+
+# Version check at the top, before imports that may use newer syntax.
+if __name__ == "__main__" and sys.version_info < MIN_PYTHON:
+    print(f"python: too old ({sys.version_info.major}.{sys.version_info.minor}, needs {MIN_PYTHON[0]}.{MIN_PYTHON[1]})", file=sys.stderr)
+    sys.exit(1)
+
 import argparse
 import importlib.util
 import os
-import sys
 from pathlib import Path
 
 import licences
@@ -34,12 +42,21 @@ def has_tool(name):
     return True
 
 
-def installed_soundfonts(project):
-    """Return the usable SoundFonts. Print a line for each one skipped because of its name."""
+def soundfont_folders(project):
+    return [project / name for name in licences.AUDIO_DIRS] + SOUNDFONT_DIRS
+
+
+def installed_soundfonts(project, wanted=None):
+    """Return the usable SoundFonts. Print a line for each one skipped because of its name.
+
+    With `wanted`, a file name with or without its extension, only the files that have it.
+    """
     found = {}  # real file: the path listed for it
-    for folder in [project / name for name in licences.AUDIO_DIRS] + SOUNDFONT_DIRS:
+    for folder in soundfont_folders(project):
         for path in sorted(folder.rglob("*")):
             if path.suffix.lower() not in licences.SOUNDFONT_SUFFIXES or not path.is_file():
+                continue
+            if wanted is not None and wanted not in (path.name, path.stem):
                 continue
             # Sub-folders come from the same pack as the file. as_posix: a Windows separator is fine.
             name = path.relative_to(folder).as_posix()
