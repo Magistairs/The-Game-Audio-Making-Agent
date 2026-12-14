@@ -87,13 +87,9 @@ def main(argv=None):
     soundfonts = installed_soundfonts(project)
     # A broken manifest must not hide the state of the tools.
     try:
-        licensed = {
-            entry.get("path")
-            for entry in licences.load(project)
-            if entry.get("kind") == "soundfont" and str(entry.get("licence") or "").strip()
-        }
-    except (ValueError, KeyError, TypeError, AttributeError) as error:
-        print(f"{project / licences.MANIFEST}: cannot be read ({error!r}), fix it first")
+        licensed = {e["path"] for e in licences.load(project) if e.get("kind") == "soundfont" and licences.has_licence(e)}
+    except ValueError as error:
+        print(f"{project / licences.MANIFEST}: cannot be read ({error}), fix it first")
         licensed = set()
     present = {name: has_tool(name) for name in ("fluidsynth", "ffmpeg", "node", "plinkfx")}
     present["mido"] = importlib.util.find_spec("mido") is not None

@@ -20,10 +20,14 @@ def manifest_path(project, file):
 
 
 def load(project):
-    manifest = Path(project) / MANIFEST
-    if not manifest.is_file():
-        return []
-    return json.loads(manifest.read_text(encoding="utf-8"))["files"]
+    entries, broken = readable_entries(project)
+    if broken:
+        raise ValueError(broken[0])
+    return entries
+
+
+def has_licence(entry):
+    return bool(str(entry.get("licence") or "").strip())
 
 
 def add(project, file, kind, source, licence, attribution="", soundfonts=(), category=None, loop=False):
@@ -52,8 +56,11 @@ def add(project, file, kind, source, licence, attribution="", soundfonts=(), cat
 
 def readable_entries(project):
     """Return the entries that have a path, and a line for each part of the manifest that is broken."""
+    manifest = Path(project) / MANIFEST
+    if not manifest.is_file():
+        return [], []
     try:
-        files = load(project)
+        files = json.loads(manifest.read_text(encoding="utf-8"))["files"]
     except ValueError as error:
         return [], [f"{MANIFEST}: not valid JSON ({error})"]
     except (KeyError, TypeError):  # no "files" in it
@@ -120,7 +127,7 @@ def check(project):
             problems.append((path, f"listed in {MANIFEST}, file missing"))
         if is_project_file(source) and not os.path.isfile(root / source):
             problems.append((path, f"source {source} missing"))
-        if not str(entry.get("licence") or "").strip():
+        if not has_licence(entry):
             problems.append((path, "empty licence"))
     listed = {entry["path"] for entry in entries}
     problems += [(path, f"no entry in {MANIFEST}") for path in used - listed]
