@@ -1,8 +1,8 @@
 """Render every sound of a project again from its recorded source, or report which would change.
 
 One line per file: same, changed (measured values before and after) or skipped: <reason>.
-Exit code, with or without --check: 1 a file changes or fails to render, 2 the project could
-not be read or --only matches nothing, else 0 (a file that cannot be rebuilt does not count).
+Exit code: 1 a file fails to render or, with --check, would change; 2 the project could not be
+read or --only matches nothing; else 0 (a file that cannot be rebuilt does not count).
 """
 
 import argparse
@@ -190,7 +190,8 @@ def main(argv=None):
     for entry in entries:
         try:
             line = rebuild(root, entry, args.check)
-            failed = failed or line != "same"
+            # Without --check, a changed file was replaced: that is a success.
+            failed = failed or (args.check and line != "same")
         except (Skipped, Failed, OSError) as error:
             line = f"skipped: {' '.join(str(error).split())}"
             failed = failed or not isinstance(error, Skipped)

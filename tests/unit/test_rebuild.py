@@ -47,7 +47,7 @@ def test_check_changes_nothing_and_a_run_replaces_the_changed_file(tmp_path, mon
     assert snapshot(tmp_path) == before
     assert capsys.readouterr().out.startswith("assets/audio/coin.ogg: changed (before: duration 1.000 s")
 
-    assert rebuild.main([str(tmp_path)]) == 1
+    assert rebuild.main([str(tmp_path)]) == 0  # a successful rebuild, even one that replaced a file
     assert sound.read_bytes() == b"new"
     capsys.readouterr()
     assert rebuild.main([str(tmp_path), "--check"]) == 0
