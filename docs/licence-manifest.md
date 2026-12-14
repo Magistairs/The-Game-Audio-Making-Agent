@@ -33,17 +33,30 @@ of every audio file and SoundFont.
 | `licence` | its licence; never empty |
 | `attribution` | the credit the licence asks for, or empty |
 | `soundfonts` | only on a file rendered through SoundFonts: their `path` values |
+| `category` | optional: the category of `scripts/measure_targets.json` the file is measured against (`ui`, `impact`, `music`) |
+| `loop` | optional, `true` when the file loops; absent means it does not |
+
+The process scripts write `category` and `loop`. A layer of a layered song has `loop` but no
+`category`: it is quieter than the mix by design, so it has no loudness target.
 
 ## Commands
 
 ```sh
 python3 scripts/licences.py add <project> <file> --kind music --source <text> --licence <text> \
-    [--attribution <text>] [--soundfont <file>]...
+    [--attribution <text>] [--soundfont <file>]... [--category <name>] [--loop]
 python3 scripts/licences.py check <project>
 python3 scripts/licences.py credits <project> [--output <file>]
+python3 scripts/measure.py --all <project>
 ```
 
 `<file>` is absolute or relative to the project. `add` replaces the entry with the same path.
+
+`measure.py --all` measures each `sfx` and `music` entry that has a `category`, with its `loop`
+value, and prints one row per file, then one line per category: number of files, lowest and
+highest loudness, and each `outlier`, a file more than 2 LU from the median of its category.
+An entry without a `category` is listed as `not measured: no category`. It exits 1 when a file
+has a defect, is an outlier or cannot be measured (missing, unreadable, unknown category), 2
+when the manifest is missing or broken, and 0 otherwise.
 
 `check` exits 1, and names each problem on its own line, when:
 
