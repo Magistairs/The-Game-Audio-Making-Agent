@@ -18,18 +18,23 @@ def test_readme_status_version_matches_plugin_json():
     plugin_version = json.loads(PLUGIN_JSON.read_text(encoding="utf-8"))["version"]
     readme_text = README.read_text(encoding="utf-8")
 
-    # Find the status line: "> **Status: early (X.Y.Z).**" or "> **Status: early.**"
-    match = re.search(r"> \*\*Status: [^(]+(?:\(([^)]+)\))?\.", readme_text)
-    assert match, "README has no status line"
-    readme_version = match.group(1)
+    # Find the status span: "> **Status: ...**" on one line
+    status_match = re.search(r"> \*\*Status:.*?\*\*", readme_text)
+    assert status_match, "README has no status line"
+    status_span = status_match.group(0)
 
-    # If no version in parentheses, that's acceptable (carries no version at all)
-    if readme_version is None:
+    # Find every version pattern (X.Y or X.Y.Z) inside the status span
+    versions = re.findall(r"\d+\.\d+(?:\.\d+)?", status_span)
+
+    # If no version in the status line, that's acceptable (carries no version at all)
+    if not versions:
         return
 
-    assert readme_version == plugin_version, (
-        f"README status version ({readme_version}) differs from plugin.json ({plugin_version})"
-    )
+    # Every version found must match the plugin version
+    for readme_version in versions:
+        assert readme_version == plugin_version, (
+            f"README status version ({readme_version}) differs from plugin.json ({plugin_version})"
+        )
 
 
 def test_soundfont_windows_url_in_readme():

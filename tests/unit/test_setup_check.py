@@ -1,6 +1,7 @@
 import importlib
 import runpy
 import sys
+from collections import namedtuple
 
 import pytest
 
@@ -9,17 +10,8 @@ import setup_check
 import tools
 
 
-class _FakeVersionInfo(tuple):
-    """A tuple subclass that mimics sys.version_info with major/minor attributes."""
-    def __new__(cls, major, minor, micro=0, releaselevel="final", serial=0):
-        return super().__new__(cls, (major, minor, micro, releaselevel, serial))
-
-    def __init__(self, major, minor, micro=0, releaselevel="final", serial=0):
-        self.major = major
-        self.minor = minor
-        self.micro = micro
-        self.releaselevel = releaselevel
-        self.serial = serial
+# Minimal fake version_info: only major and minor are read by the version check.
+_VersionInfo = namedtuple("VersionInfo", "major minor micro")
 
 
 def test_lists_every_item_and_fails_with_install_lines_when_one_is_missing(monkeypatch, tmp_path, capsys):
@@ -130,8 +122,8 @@ def test_the_credits_known_by_the_setup_skill_are_safe_in_the_record_command():
 
 def test_python_version_check_exits_on_old_version(monkeypatch, capsys, tmp_path):
     """setup_check.py prints 'python: too old (X.Y, needs 3.12)' and exits 1 on older Python."""
-    # Fake an old Python version
-    monkeypatch.setattr(sys, "version_info", _FakeVersionInfo(3, 11, 9))
+    # Fake an old Python version (only major and minor are read)
+    monkeypatch.setattr(sys, "version_info", _VersionInfo(3, 11, 0))
 
     # Run the script as __main__ to trigger the version check
     script_path = str(setup_check.__file__)
