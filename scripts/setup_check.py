@@ -78,12 +78,16 @@ def main(argv=None):
     except (ValueError, KeyError, TypeError, AttributeError) as error:
         print(f"{project / licences.MANIFEST}: cannot be read ({error!r}), fix it first")
         licensed = set()
-    present = {name: has_tool(name) for name in ("fluidsynth", "ffmpeg", "plinkfx")}
+    present = {name: has_tool(name) for name in ("fluidsynth", "ffmpeg", "node", "plinkfx")}
     present["mido"] = importlib.util.find_spec("mido") is not None
     present["soundfont"] = any(licences.manifest_path(project, f) in licensed for f in soundfonts)
 
     for name, found in present.items():
-        print(f"{name}: {'ok' if found else 'missing'}")
+        state = "ok" if found else "missing"
+        # plinkfx is a Node.js program: installed is not enough.
+        if name == "plinkfx" and not present["node"]:
+            state = "needs Node.js" if found else "missing, needs Node.js"
+        print(f"{name}: {state}")
         # An installed SoundFont needs a licence entry, not an install: see below.
         if not found and not (name == "soundfont" and soundfonts):
             linux, windows = tools.INSTALL_LINES[name]
