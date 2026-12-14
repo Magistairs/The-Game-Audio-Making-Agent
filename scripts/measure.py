@@ -1,6 +1,8 @@
-"""Measure an audio file and fail on a technical defect.
+"""Measure an audio file, or every sound of a project, and fail on a technical defect.
 
 Exit code: 0 the file passes, 1 it has a defect, 2 it could not be measured.
+With --all: 0 every file passes, 1 a file has a defect, is an outlier of its category or cannot
+be measured, 2 the project could not be measured.
 """
 
 import argparse
@@ -9,13 +11,16 @@ import cmath
 import json
 import math
 import operator
+import os
 import re
+import statistics
 import subprocess
 import sys
 import tempfile
 import wave
 from pathlib import Path
 
+import licences
 import tools
 
 TARGETS_FILE = Path(__file__).with_name("measure_targets.json")
@@ -206,18 +211,110 @@ UNITS = {
 }
 
 
+def print_table(rows):
+    widths = [max(map(len, column)) for column in zip(*rows)]
+    for row in rows:
+        print("  ".join(cell.ljust(width) for cell, width in zip(row, widths)).rstrip())
+
+
+def category_line(category, files):
+    """Sum up the (path, loudness) of a category; return the line and whether a file stands out."""
+    line = f"{category}: {len(files)} file{'s' if len(files) > 1 else ''}"
+    levels = [loudness for _, loudness in files if loudness is not None]
+    if not levels:
+        return f"{line}, loudness n/a", False
+    line += f", loudness {min(levels):.1f} to {max(levels):.1f} LUFS"
+    median = statistics.median(levels)
+    outliers = [
+        path for path, loudness in files
+        if loudness is not None and abs(loudness - median) > LOUDNESS_TOLERANCE_LU
+    ]
+    if outliers:
+        line += f", outlier: {', '.join(outliers)}"
+    return line, bool(outliers)
+
+
+def measure_all(project, targets):
+    """Measure each sound of the manifest that has a category, and compare those of a category."""
+    root = Path(project)
+    if not (root / licences.MANIFEST).is_file():
+        print(f"{project}: no {licences.MANIFEST}", file=sys.stderr)
+        return 2
+    entries, broken = licences.readable_entries(root)
+    for line in broken:
+        print(line, file=sys.stderr)
+    rows = [("path", "category", "duration", "loudness", "true peak", "defects")]
+    skipped, categories, failed = [], {}, False
+    for entry in entries:
+        if entry.get("kind") not in ("sfx", "music"):
+            continue
+        path, category = entry["path"], str(entry.get("category") or "")
+        if not category:
+            skipped.append(f"{path}: not measured: no category")
+            continue
+        loop = bool(entry.get("loop"))
+        try:
+            if category not in targets["categories"]:
+                raise ValueError(f"unknown category {category}")
+            # os.path.isfile: False, never an error, on a name the system refuses.
+            if not os.path.isfile(root / path):
+                raise ValueError("file missing")
+            result, clicks = measure(root / path, loop, targets)
+        except ValueError as error:
+            skipped.append(f"{path}: not measured: {' '.join(str(error).split())}")
+            failed = True
+            continue
+        metric = loudness_metric(category, loop)
+        loudness = result[metric]
+        found = list(defects(result, clicks, targets["categories"][category], metric))
+        failed = failed or bool(found)
+        categories.setdefault(category, []).append((path, loudness))
+        rows.append((
+            path,
+            category,
+            f"{result['duration']:.3f} s",
+            "n/a" if loudness is None else f"{loudness:.1f} LUFS",
+            f"{result['true peak']:.1f} dBTP",
+            "; ".join(found) or "none",
+        ))
+    print_table(rows)
+    for line in skipped:
+        print(line)
+    for category, files in sorted(categories.items()):
+        line, outlier = category_line(category, files)
+        print(line)
+        failed = failed or outlier
+    if broken:
+        return 2
+    return 1 if failed else 0
+
+
 def main(argv=None):
     targets = load_targets()
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("file")
-    parser.add_argument("--category", required=True, choices=targets["categories"])
+    parser.add_argument("file", nargs="?")
+    parser.add_argument("--category", choices=targets["categories"])
     parser.add_argument("--loop", action="store_true", help="also check the loop seam")
     parser.add_argument(
         "--describe",
         action="store_true",
         help="also print the attack, ring, centre and bands of a sound effect",
     )
+    parser.add_argument(
+        "--all", metavar="PROJECT",
+        help="measure every sound of the project's licence manifest, instead of one file",
+    )
     args = parser.parse_args(argv)
+    if args.all is not None:
+        if args.file or args.category or args.loop or args.describe:
+            parser.error("--all takes no file, --category, --loop or --describe")
+        try:
+            return measure_all(args.all, targets)
+        except tools.MissingTool as error:
+            print(error, file=sys.stderr)
+            return 2
+    if not (args.file and args.category):
+        parser.error("the file and --category are required")
 
     try:
         result, clicks = measure(args.file, args.loop, targets, args.describe)

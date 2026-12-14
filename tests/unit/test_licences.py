@@ -30,6 +30,18 @@ def test_check_passes_on_a_complete_project(tmp_path):
     assert licences.main(["check", str(project)]) == 0
 
 
+def test_add_records_the_category_and_the_loop_only_when_given(tmp_path):
+    for name, options in (("a.wav", []), ("b.wav", ["--category", "ui", "--loop"])):
+        touch(tmp_path / "assets/audio" / name)
+        args = ["add", str(tmp_path), f"assets/audio/{name}", "--kind", "sfx", "--source", "test"]
+        assert licences.main(args + ["--licence", "MIT"] + options) == 0
+
+    plain, measured = licences.load(tmp_path)
+    assert "category" not in plain and "loop" not in plain
+    assert (measured["category"], measured["loop"]) == ("ui", True)
+    assert licences.main(["check", str(tmp_path)]) == 0
+
+
 def test_check_fails_on_a_missing_entry(tmp_path, capsys):
     touch(tmp_path / "assets/audio/hit.wav")
     assert licences.main(["check", str(tmp_path)]) == 1
