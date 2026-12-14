@@ -13,6 +13,8 @@ import mido
 REQUIRED_KEYS = ("tempo", "key", "instruments", "sections", "form")
 TICKS_PER_BEAT = 480
 DEFAULT_VELOCITY = 80
+# Beats per bar and the note that counts as one, for a song without a "metre".
+DEFAULT_METRE = (4, 4)
 # Channel 10 (index 9) is percussion in General MIDI: only the drum kit uses it.
 DRUM_CHANNEL = 9
 CHANNELS = [channel for channel in range(16) if channel != DRUM_CHANNEL]
@@ -88,6 +90,19 @@ def check_key(key, where):
     return message
 
 
+def bar_beats(metre, where):
+    """Length of a bar of a metre such as (3, 4), in beats of the tempo (quarter notes)."""
+    if not (
+        isinstance(metre, (list, tuple))
+        and len(metre) == 2
+        and all(isinstance(number, int) for number in metre)
+        and metre[0] > 0
+        and metre[1] in (1, 2, 4, 8, 16)
+    ):
+        raise ValueError(f"{where}: metre must be a time signature such as (3, 4), not {metre!r}")
+    return Fraction(metre[0] * 4, metre[1])
+
+
 def instrument_specs(instruments):
     """Return every instrument as a dictionary and the names of the drum kits.
 
@@ -119,6 +134,7 @@ def check_structure(song):
         raise ValueError(
             f"SONG['tempo'] must be a positive number of beats per minute, not {tempo!r}"
         )
+    bar_beats(song.get("metre", DEFAULT_METRE), "SONG['metre']")
     for key in ("instruments", "sections"):
         if not (isinstance(song[key], dict) and song[key]):
             raise ValueError(f"SONG[{key!r}] must be a non-empty dictionary")

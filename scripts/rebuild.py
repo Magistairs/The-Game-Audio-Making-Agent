@@ -75,8 +75,11 @@ def render_song(root, entry, source, folder):
         raise Skipped("render_music.py only writes .ogg files")
     import render_music  # needs mido, which a project with sound effects only does without
 
-    if render_music.render(root, source, soundfonts[0], entry["path"], destination=folder):
-        return None
+    try:
+        if render_music.render(root, source, soundfonts[0], entry["path"], destination=folder):
+            return None
+    except render_music.TrackSet:
+        raise Skipped("adaptive music sets are not rebuilt") from None
     return folder / entry["path"]
 
 
