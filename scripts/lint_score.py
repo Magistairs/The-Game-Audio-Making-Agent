@@ -19,8 +19,6 @@ LOW_CHORD_PITCH = "C3"
 MAX_REPEATED_BARS = 4
 # The same for the drum kit, which may hold one pattern for 16 bars.
 MAX_REPEATED_DRUM_BARS = 16
-# Length of a bar: the score format has no time signature.
-BEATS_PER_BAR = 4
 
 # Semitones above the tonic of the major and of the natural minor scale.
 MAJOR = (0, 2, 4, 5, 7, 9, 11)
@@ -119,8 +117,8 @@ def low_chords(instrument, notes, spans):
             )
 
 
-def repeats(instrument, notes, spans, limit):
-    length = BEATS_PER_BAR * score.TICKS_PER_BEAT
+def repeats(instrument, notes, spans, limit, length):
+    """length is that of a bar, in ticks."""
     bars = {}
     for start, end, pitch, velocity in notes:
         # A note held over a bar line is in both bars, with a start before the second one.
@@ -143,6 +141,8 @@ def lint(song, midi):
     """Return the findings of a song and its MIDI file, one line each."""
     _, kits = score.instrument_specs(song["instruments"])
     spans = section_spans(song)
+    metre = song.get("metre", score.DEFAULT_METRE)
+    bar = int(score.bar_beats(metre, "SONG['metre']") * score.TICKS_PER_BEAT)
     findings, melodic = [], {}
     for instrument, track in zip(song["instruments"], midi.tracks):
         notes = notes_of(track)
@@ -157,7 +157,7 @@ def lint(song, midi):
             findings += low_chords(instrument, notes, spans)
             melodic[instrument] = notes
         limit = MAX_REPEATED_DRUM_BARS if drums else MAX_REPEATED_BARS
-        findings += repeats(instrument, notes, spans, limit)
+        findings += repeats(instrument, notes, spans, limit, bar)
     findings += flat_velocity(melodic, spans)
     return findings
 

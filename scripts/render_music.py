@@ -3,10 +3,18 @@
 A song with LAYERS also gives one loop per layer, <output name>-<layer>.ogg, and one with
 VARIANTS one loop per variant, <output name>-<variant>.ogg.
 
+A file that defines SET instead of SONG is a track set, for a game that switches tracks on a bar
+line: -o names its JSON manifest, and each track gives the loop <output name>-<track>.ogg.
+    SET = {"tempo": 120, "metre": (4, 4), "key": "Am", "switch_bars": 1,
+           "tracks": {"stage": "stage.py", "boss": "boss.py"}}
+The manifest holds "sample_rate" and, per track of "tracks", "file" (next to the manifest),
+"loop_samples", "tempo" and "switch_points" (samples from the start of the loop).
+
 Exit code: 0 every file is written and recorded, 1 one has a defect, 2 it could not be rendered.
 """
 
 import argparse
+import json
 import os
 import re
 import runpy
@@ -15,6 +23,7 @@ import subprocess
 import sys
 import tempfile
 from concurrent.futures import ThreadPoolExecutor
+from fractions import Fraction
 from pathlib import Path
 
 import mido
@@ -185,9 +194,170 @@ def render_loop(midi, soundfont, folder, gains, targets, quality):
     return loop, stems, levels, samples, volume
 
 
+class TrackSet(ValueError):
+    """A track set given where only a song can be rendered."""
+
+
+def load_file(project, file):
+    """Run a song or set file; return its variables, MIX, LAYERS and VARIANTS."""
+    path = project / file
+    if not path.exists():
+        raise ValueError(f"{path}: no such song file (relative paths start at the project folder)")
+    # The song is trusted code (docs/score-format.md): it can fail in any way.
+    try:
+        module = runpy.run_path(str(path))
+        gains = dict(module.get("MIX", {}))
+        layers = {name: list(part) for name, part in module.get("LAYERS", {}).items()}
+        options = {name: dict(chosen) for name, chosen in module.get("VARIANTS", {}).items()}
+    except Exception as error:
+        raise ValueError(f"{file}: cannot load the song ({error!r})") from error
+    return module, gains, layers, options
+
+
+def score_midi(module, file, where, **chosen):
+    """The MIDI file of the SONG of a loaded file; `where` starts the message of a mistake."""
+    if "SONG" not in module:
+        raise ValueError(f"{where}: defines no SONG")
+    try:
+        return score.render(module["SONG"], **chosen)
+    except ValueError as error:
+        raise ValueError(f"{where}: {error}") from error
+    except Exception as error:
+        raise ValueError(f"{file}: cannot load the song ({error!r})") from error
+
+
+def check_mix(gains, instruments):
+    unknown = gains.keys() - set(instruments)
+    if unknown:
+        raise ValueError(f"MIX: unknown instruments {sorted(unknown)}")
+
+
+def record(project, destination, file, source, licence, soundfont, category="music"):
+    licences.add(
+        destination,
+        file,
+        "music",
+        licences.manifest_path(project, source),
+        licence["licence"],
+        licence.get("attribution", ""),
+        [soundfont],
+        category=category,
+        loop=True,
+    )
+
+
+def load_set(project, source, declared):
+    """Check a track set and all its tracks, before anything is rendered.
+
+    SET holds "tempo", "tracks" ({name: song file, relative to the folder of the set file}) and
+    optionally "metre" (4/4 when absent, as for a song), "key" (leave it out for a key per
+    track) and "switch_bars" (a switch point every that many bars, 1 when absent).
+
+    Return {name: (midi, gains, bar count)}, the length of a bar in beats and switch_bars.
+    """
+    if not isinstance(declared, dict):
+        raise ValueError(f"{source}: SET must be a dictionary")
+    unknown = declared.keys() - {"tempo", "metre", "key", "switch_bars", "tracks"}
+    if unknown:
+        raise ValueError(f"{source}: SET: unknown keys {sorted(unknown, key=repr)}")
+    for name in ("tempo", "tracks"):
+        if name not in declared:
+            raise ValueError(f"{source}: SET is missing {name!r}")
+    files = declared["tracks"]
+    if not (isinstance(files, dict) and files and all(isinstance(f, str) for f in files.values())):
+        raise ValueError(f"{source}: SET['tracks'] must be a dictionary of name: song file")
+    switch_bars = declared.get("switch_bars", 1)
+    if not (isinstance(switch_bars, int) and switch_bars > 0):
+        raise ValueError(f"{source}: SET['switch_bars'] must be a whole number of bars, 1 or more")
+    metre = declared.get("metre", score.DEFAULT_METRE)
+    bar = score.bar_beats(metre, f"{source}: SET['metre']")
+    metre = tuple(metre)
+
+    tracks = {}
+    for name, file in files.items():
+        where = f"{source}: track {name!r}"
+        path = (project / source).parent / file
+        module, gains, layers, options = load_file(project, path)
+        midi = score_midi(module, path, where)
+        song = module["SONG"]
+        if song["tempo"] != declared["tempo"]:
+            raise ValueError(f"{where}: tempo is {song['tempo']}, the set says {declared['tempo']}")
+        own = tuple(song.get("metre", score.DEFAULT_METRE))
+        if own != metre:
+            raise ValueError(
+                f"{where}: metre is {own[0]}/{own[1]}, the set says {metre[0]}/{metre[1]}"
+            )
+        if "key" in declared and song["key"] != declared["key"]:
+            raise ValueError(
+                f"{where}: key is {song['key']!r}, the set says {declared['key']!r} "
+                "(leave SET['key'] out for a key per track)"
+            )
+        lengths = score.section_lengths(song)
+        beats = sum(lengths[section] for section in song["form"])
+        bars = beats / bar
+        if bars.denominator != 1:
+            raise ValueError(
+                f"{where}: bar length: the loop lasts {beats} beats, "
+                f"not a whole number of bars of {bar} beats"
+            )
+        if layers or options:
+            raise ValueError(f"{where}: LAYERS and VARIANTS are not rendered in a track set")
+        try:
+            check_mix(gains, [track.name for track in midi.tracks])
+        except ValueError as error:
+            raise ValueError(f"{where}: {error}") from error
+        tracks[name] = midi, gains, int(bars)
+    return tracks, bar, switch_bars
+
+
+def render_set(project, source, declared, soundfont, licence, output, destination):
+    """Write one loop per track, then the manifest the game reads, if all the loops pass.
+
+    Return the exit code of the measurement.
+    """
+    tracks, bar, switch_bars = load_set(project, source, declared)
+    files = named_outputs(output, "track", tracks)
+    targets = measure.load_targets()
+
+    with tempfile.TemporaryDirectory() as temporary:
+        written, manifest = {}, {}
+        for number, (name, file) in enumerate(files.items()):
+            midi, gains, bars = tracks[name]
+            folder = Path(temporary) / f"track{number}"
+            folder.mkdir()
+            loop, _, _, samples, _ = render_loop(
+                midi, soundfont, folder, gains, targets, OGG_QUALITY
+            )
+            print(f"track {name}:")
+            code = measure.main([str(loop), "--category", "music", "--loop"])
+            if code:
+                return code
+            written[file] = loop
+            # From the tempo as MIDI stores it (whole microseconds per beat), which the audio
+            # follows. A bar need not be a whole number of samples: each offset is rounded alone.
+            tempo = next(m.tempo for m in midi.tracks[0] if m.type == "set_tempo")
+            bar_samples = Fraction(tempo, 1_000_000) * bar * SAMPLE_RATE
+            manifest[name] = {
+                "file": Path(file).name,  # next to the manifest
+                "loop_samples": samples,
+                "tempo": declared["tempo"],
+                "switch_points": [round(k * bar_samples) for k in range(0, bars, switch_bars)],
+            }
+        (destination / output).parent.mkdir(parents=True, exist_ok=True)
+        for file, ogg in written.items():
+            shutil.move(ogg, destination / file)
+
+    text = json.dumps({"sample_rate": SAMPLE_RATE, "tracks": manifest}, indent=2)
+    (destination / output).write_text(text + "\n", encoding="utf-8")
+    for file in written:
+        record(project, destination, file, source, licence, soundfont)
+    return 0
+
+
 def render(project, song, soundfont, output, destination=None):
     """Write the loop, its layers, its variants and their licence entries if all of them pass.
 
+    A file that defines SET is a track set: see render_set.
     With `destination`, they go to that folder instead of the project.
     Return the exit code of the measurement.
     """
@@ -197,37 +367,21 @@ def render(project, song, soundfont, output, destination=None):
     soundfont = project / soundfont
     if not soundfont.is_file():
         raise ValueError(f"{soundfont}: no such SoundFont")
-    path = project / song
-    if not path.exists():
-        raise ValueError(f"{path}: no such song file (relative paths start at the project folder)")
-    # The song is trusted code (docs/score-format.md): it can fail in any way.
-    unloadable = f"{song}: cannot load the song"
-    try:
-        module = runpy.run_path(str(path))
-        gains = dict(module.get("MIX", {}))
-        layers = {name: list(part) for name, part in module.get("LAYERS", {}).items()}
-        options = {name: dict(chosen) for name, chosen in module.get("VARIANTS", {}).items()}
-    except Exception as error:
-        raise ValueError(f"{unloadable} ({error!r})") from error
-    if "SONG" not in module:
-        raise ValueError(f"{song}: defines no SONG")
+    module, gains, layers, options = load_file(project, song)
+    if "SET" in module:
+        if not output.lower().endswith(".json"):
+            raise TrackSet(f"{song}: a track set: the output is its manifest, a .json file")
+        return render_set(project, song, module["SET"], soundfont, licence, output, destination)
 
-    def score_midi(where, **chosen):
-        try:
-            return score.render(module["SONG"], **chosen)
-        except ValueError as error:
-            raise ValueError(f"{where}: {error}") from error
-        except Exception as error:
-            raise ValueError(f"{unloadable} ({error!r})") from error
-
-    midi = score_midi(song)
+    midi = score_midi(module, song, song)
+    if not output.lower().endswith(".ogg"):
+        raise ValueError(f"{output}: the output of a song must be an .ogg file")
     variants = {
-        name: score_midi(f"{song}: variant {name}", **chosen) for name, chosen in options.items()
+        name: score_midi(module, song, f"{song}: variant {name}", **chosen)
+        for name, chosen in options.items()
     }
     instruments = [track.name for track in midi.tracks]
-    unknown = gains.keys() - set(instruments)
-    if unknown:
-        raise ValueError(f"MIX: unknown instruments {sorted(unknown)}")
+    check_mix(gains, instruments)
     check_layers(layers, instruments)
     layer_files = named_outputs(output, "layer", layers)
     variant_files = named_outputs(output, "variant", variants)
@@ -271,18 +425,9 @@ def render(project, song, soundfont, output, destination=None):
             shutil.move(ogg, destination / file)
 
     for file in written:
-        licences.add(
-            destination,
-            file,
-            "music",
-            licences.manifest_path(project, song),
-            licence["licence"],
-            licence.get("attribution", ""),
-            [soundfont],
-            # A layer is quieter than the mix by design: no category, so no loudness target.
-            category="music" if file == output else None,
-            loop=True,
-        )
+        # A layer is quieter than the mix by design: no category, so no loudness target.
+        category = "music" if file == output else None
+        record(project, destination, file, song, licence, soundfont, category)
     return 0
 
 
@@ -291,7 +436,9 @@ def main(argv=None):
     parser.add_argument("project", help="folder of the game project")
     relative = "absolute, or relative to the project folder"
     parser.add_argument(
-        "song", help=f"Python file that defines SONG, optionally MIX, LAYERS, VARIANTS; {relative}"
+        "song",
+        help=f"Python file that defines SONG, optionally MIX, LAYERS, VARIANTS, or SET for a "
+        f"track set; {relative}",
     )
     parser.add_argument(
         "--soundfont",
@@ -299,10 +446,13 @@ def main(argv=None):
         f"a path, {relative}. Outside the project, the manifest matches it by file name. "
         "Optional when the manifest has one licensed SoundFont",
     )
-    parser.add_argument("-o", "--output", required=True, help=f"OGG file to write; {relative}")
+    parser.add_argument(
+        "-o", "--output", required=True,
+        help=f"OGG file to write, or the .json manifest of a track set; {relative}",
+    )
     args = parser.parse_args(argv)
-    if not args.output.lower().endswith(".ogg"):
-        parser.error("the output must be an .ogg file")
+    if not args.output.lower().endswith((".ogg", ".json")):
+        parser.error("the output must be an .ogg file, or a .json file for a track set")
 
     project = Path(args.project).resolve()
     try:
