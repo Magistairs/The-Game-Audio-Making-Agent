@@ -4,6 +4,7 @@ import wave
 
 import pytest
 
+import licences
 import measure
 import tools
 
@@ -81,6 +82,41 @@ def test_short_effect_skips_the_loudness_check(tmp_path, capsys):
     assert measure.main([path, "--category", "impact"]) == 0
 
     assert "max momentary loudness: n/a (shorter than 0.4 s)" in capsys.readouterr().out.splitlines()
+
+
+def test_all_names_outliers_and_what_is_not_measured(tmp_path, capsys, monkeypatch):
+    # Each level passes the impact target of -16, but c is 3.8 LU from the median of the three.
+    levels = {"a.wav": -17.9, "b.wav": -17.9, "c.wav": -14.1}
+    looped = []
+
+    def fake_measure(path, loop, targets):
+        looped.append(loop)
+        loudness = levels[path.name]
+        result = {"duration": 1.0, "true peak": -6.0, "leading silence": 0.0, "trailing silence": 0.0}
+        return result | {"integrated loudness": loudness, "max momentary loudness": loudness}, False
+
+    monkeypatch.setattr(measure, "measure", fake_measure)
+    for name in levels:
+        (tmp_path / name).touch()
+        licences.add(tmp_path, name, "sfx", "test", "MIT", category="impact", loop=name == "b.wav")
+    licences.add(tmp_path, "gm.sf2", "soundfont", "test", "MIT")
+
+    assert measure.main(["--all", str(tmp_path)]) == 1
+    lines = capsys.readouterr().out.splitlines()
+    assert lines[2].split() == ["b.wav", "impact", "1.000", "s", "-17.9", "LUFS", "-6.0", "dBTP", "none"]
+    assert lines[-1] == "impact: 3 files, loudness -17.9 to -14.1 LUFS, outlier: c.wav"
+    assert looped == [False, True, False]
+
+    levels["c.wav"] = -17.9
+    licences.add(tmp_path, "old.wav", "sfx", "test", "MIT")
+    assert measure.main(["--all", str(tmp_path)]) == 0
+    assert "old.wav: not measured: no category" in capsys.readouterr().out.splitlines()
+
+    licences.add(tmp_path, "gone.wav", "sfx", "test", "MIT", category="impact")
+    assert measure.main(["--all", str(tmp_path)]) == 1
+    lines = capsys.readouterr().out.splitlines()
+    assert "gone.wav: not measured: file missing" in lines
+    assert lines[-1] == "impact: 3 files, loudness -17.9 to -17.9 LUFS"
 
 
 @pytest.mark.parametrize(
