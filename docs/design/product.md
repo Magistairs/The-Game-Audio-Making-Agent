@@ -149,10 +149,10 @@ Plus one shared measurement tool used by every process. SFX synthesis is not reb
   instrument or section list, an unknown section in the form) gives one sentence,
   `<file>: <message>`, and exit code 2, in `score.py` and `render_music.py` alike. This is the
   first step of the music process.
-- **Licence manifest** (`scripts/licences.py`): `add` and `check`. It also records each sound's
-  category and whether it loops, for `measure.py --all`. `check` names each problem on its own
-  line, sorted by path: a missing entry or licence, an entry whose file or project source
-  (`.json` or `.py`) is missing, and a malformed manifest, without a traceback
+- **Licence manifest** (`scripts/licences.py`): `add`, `check` and `credits`. It also records
+  each sound's category and whether it loops, for `measure.py --all`. `check` names each problem
+  on its own line, sorted by path: a missing entry or licence, an entry whose file or project
+  source (`.json` or `.py`) is missing, and a malformed manifest, without a traceback
   ([licence-manifest.md](../licence-manifest.md)).
 - **Rebuild** (`scripts/rebuild.py`): renders every sound effect and music loop of the manifest
   again from its recorded source, and reports each file as `same` (same bytes), `changed` or
