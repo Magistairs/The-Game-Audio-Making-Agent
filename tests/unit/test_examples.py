@@ -6,16 +6,11 @@ from pathlib import Path
 
 import pytest
 
+import licences
 import score
 
 EXAMPLES = Path(__file__).resolve().parents[2] / "examples"
 ENTRIES = json.loads((EXAMPLES / "audio-licences.json").read_text(encoding="utf-8"))["files"]
-SOUNDFONT_XFAIL = pytest.mark.xfail(
-    reason="an installed SoundFont is listed by file name and never committed (docs/licence-manifest.md)",
-    raises=AssertionError,
-    strict=True,
-)
-
 
 @pytest.mark.parametrize(
     "path",
@@ -36,19 +31,10 @@ def test_every_example_ogg_has_a_licence():
     assert [path for path in sorted(audio) if not licences.get(path)] == []
 
 
-@pytest.mark.parametrize(
-    "entry",
-    [
-        pytest.param(
-            entry,
-            id=entry["path"],
-            marks=[SOUNDFONT_XFAIL] if entry["kind"] == "soundfont" else [],
-        )
-        for entry in ENTRIES
-    ],
-)
+@pytest.mark.parametrize("entry", ENTRIES, ids=lambda entry: entry["path"])
 def test_example_licence_entry_points_to_existing_files(entry):
-    assert (EXAMPLES / entry["path"]).is_file()
-    # A song (.py) or a recipe (.json); any other source names a package, a pack or a URL.
-    if entry["source"].endswith((".py", ".json")):
+    # An installed SoundFont is listed by file name only and never committed (docs/licence-manifest.md).
+    if entry["kind"] != "soundfont":
+        assert (EXAMPLES / entry["path"]).is_file()
+    if licences.is_project_file(entry["source"]):
         assert (EXAMPLES / entry["source"]).is_file()
