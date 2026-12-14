@@ -30,6 +30,10 @@ def has_licence(entry):
     return bool(str(entry.get("licence") or "").strip())
 
 
+def licensed_soundfonts(project):
+    return [e for e in load(project) if e.get("kind") == "soundfont" and has_licence(e)]
+
+
 def add(project, file, kind, source, licence, attribution="", soundfonts=(), category=None, loop=False):
     """Record an entry, replacing the one with the same path.
 
