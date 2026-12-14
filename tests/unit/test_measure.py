@@ -57,6 +57,67 @@ def test_reports_every_measure(tmp_path, capsys):
         assert float(report[name].split()[0]) == pytest.approx(value, abs=0.5), name
 
 
+def describe(capsys, path):
+    """Exit code and output lines of a measure with and without --describe."""
+    runs = []
+    for extra in ([], ["--describe"]):
+        code = measure.main([path, "--category", "impact"] + extra)
+        runs.append((code, capsys.readouterr().out.splitlines()))
+    (code, usual), (described_code, lines) = runs
+    assert described_code == code
+    assert lines[: len(usual)] == usual
+    return lines[len(usual) :]
+
+
+def values(lines):
+    return {name: float(value.split()[0]) for name, value in (line.split(": ") for line in lines)}
+
+
+def test_describe_tone_has_its_centre_and_energy_at_its_pitch(tmp_path, capsys):
+    path = write_wav(tmp_path / "a.wav", sine(0.5, 1, freq=440))
+
+    report = values(describe(capsys, path))
+
+    assert list(report) == [
+        "attack",
+        "ring",
+        "centre",
+        "low band (under 250 Hz)",
+        "middle band (250 to 4000 Hz)",
+        "high band (from 4000 Hz)",
+    ]
+    assert report["centre"] == pytest.approx(440, abs=5)
+    assert report["middle band (250 to 4000 Hz)"] == pytest.approx(100, abs=1)
+
+
+def test_describe_click_has_a_short_attack_and_its_ring_time(tmp_path, capsys):
+    decay = 0.2  # seconds for the amplitude to fall by e: 40 dB down after decay * ln(100)
+    click = [s * math.exp(-i / RATE / decay) for i, s in enumerate(sine(0.8, 2))]
+    path = write_wav(tmp_path / "a.wav", [0.0] * (RATE // 5) + click)
+
+    lines = describe(capsys, path)
+
+    report = values(lines)
+    assert report["attack"] <= 0.02
+    assert report["ring"] == pytest.approx(decay * math.log(100), abs=0.02)
+    assert describe(capsys, path) == lines
+
+
+@pytest.mark.parametrize(
+    "samples, line",
+    [
+        pytest.param(
+            sine(0.5, 10.1), "describe: refused, longer than 10 s (it is for sound effects)", id="long"
+        ),
+        pytest.param([0.0] * RATE, "describe: n/a (no sound above -60 dBFS)", id="silent"),
+    ],
+)
+def test_describe_says_in_one_line_why_it_gives_no_values(tmp_path, capsys, samples, line):
+    path = write_wav(tmp_path / "a.wav", samples)
+
+    assert describe(capsys, path) == [line]
+
+
 @pytest.mark.parametrize(
     "category, loop, metric, failures",
     [
