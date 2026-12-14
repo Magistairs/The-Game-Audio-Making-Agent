@@ -152,13 +152,13 @@ Plus one shared measurement tool used by every process. SFX synthesis is not reb
   song` checks a song's instruments, tempo and key against a style and mood. It is a
   stand-alone script: no skill calls it yet, and no process reads the file.
 - **Setup** (`skills/setup`, `scripts/setup_check.py`): see *First use*.
-- **Hand-over** (both process skills): the output OGG is given as a Markdown link to its
+- **Hand-over** (every process skill): each output OGG is given as a Markdown link to its
   absolute `file://` path (a bare URL is often not clickable in a terminal) and, in an
   interactive session, the skill offers to play it with `ffplay`, never giving a verdict.
   To compare several short sounds, `sfx-plinkfx` also gives one OGG that plays each three times
-  with short gaps, in a stated order. `music-soundfont` also reports the measured values and
-  what to listen for, and for a layered song asks the user to hear the layers alone and
-  together. When the
+  with short gaps, in a stated order. `music-soundfont` and `music-adaptive` also report the
+  measured values and what to listen for, and `music-adaptive` asks the user to hear the layers
+  alone and together, and each variant. When the
   user hears clipping or
   dropouts that the measurements do not show, `music-soundfont` first checks the file with
   one ffmpeg command, since playback in a virtual machine often stutters.
@@ -169,20 +169,22 @@ Plus one shared measurement tool used by every process. SFX synthesis is not reb
   links to them. `night_walk.py`, with no OGG, is the sample song the `music-soundfont` skill
   points to.
 
-**Built so far (M2, in progress):**
+**Built so far (M2):**
 
+- **`music-adaptive`** (`skills/music-adaptive/`, `scripts/render_music.py`): from one song
+  file, the full loop plus its layers and variants below, measured as decided in
+  [Second milestone](#second-milestone), each recorded in the licence manifest, and written
+  only if all of them pass.
 - **Layers** (`LAYERS` in the song file, see [score-format.md](../score-format.md#layers)):
   `{layer name: [instruments]}`. `score.py` refuses an unknown instrument or one listed twice;
   `render_music.py` also requires every instrument in a layer, no empty layer and layer names
   in `a-z`, `0-9`, `_`, `-`. It writes, next to the full loop, one `<output name>-<layer>.ogg`
-  per layer with the same length, `MIX` gains and overall gain as the loop, records each in the
-  licence manifest, and writes nothing if the loop or any layer fails its measurement. A
-  layered song is encoded at Vorbis quality 10 (5 otherwise). This is built inside the
-  `music-soundfont` process (its skill and sheet describe layers); the separate
-  `music-adaptive` skill and sheet of the M2 decision are not built yet.
-- **Variants:** the tempo factor and the transposed variant above are MIDI only for now: they
-  are options of `score.py`, and `render_music.py` has neither. Rendering a variant as its own
-  loop (measured and recorded in the licence manifest) is not built yet.
+  per layer with the same length, `MIX` gains and overall gain as the loop. A layered song and
+  its layers are encoded at Vorbis quality 10 (5 otherwise).
+- **Variants** (`VARIANTS` in the song file, see
+  [score-format.md](../score-format.md#variants)): the tempo factor and the transposed variant
+  above, combinable. `render_music.py` renders each as its own loop,
+  `<output name>-<variant>.ogg`, without layers.
 
 **Music process.** Claude writes the song as code. The code is rendered to MIDI, then each
 instrument is rendered through a soundfont, and a script mixes the stems and exports the
