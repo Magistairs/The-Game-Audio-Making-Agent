@@ -258,24 +258,73 @@ def test_the_layers_sum_back_to_the_full_loop(monkeypatch, tmp_path):
     assert peak < -50, f"{peak:.1f} dBFS at sample {errors.index(max(errors))}"
 
 
-def test_a_failing_layer_leaves_the_project_unchanged(monkeypatch, tmp_path, capsys, commands):
+VARIED = LAYERED + 'VARIANTS = {"fast": {"tempo_factor": 1.25}, "low": {"transpose": -3}}\n'
+
+
+def test_each_variant_is_measured_as_its_own_loop_and_every_file_is_recorded(
+    monkeypatch, tmp_path, commands
+):
     licences.add(tmp_path, "font.sf2", "soundfont", "a package", "MIT")
-    (tmp_path / "song.py").write_text(LAYERED, encoding="utf-8")
+    (tmp_path / "song.py").write_text(VARIED, encoding="utf-8")
+    loops, layers, notes = [], [], []
+    render_stems = render_music.render_stems
+
+    def spy(midi, *args):
+        notes.append([next(m.note for m in t if m.type == "note_on") for t in midi.tracks])
+        return render_stems(midi, *args)
+
+    def measured(path, loop, targets):
+        if loop:  # only a layer is measured through measure.measure as a loop
+            layers.append(Path(path).name)
+            return {"true peak": -3.0, "leading silence": 0.0, "duration": 2.0}, False
+        return {"integrated loudness": -30.0}, False
+
+    monkeypatch.setattr(render_music, "render_stems", spy)
+    monkeypatch.setattr(render_music.measure, "measure", measured)
+    monkeypatch.setattr(render_music.measure, "main", lambda argv: loops.append(argv) or 0)
+
+    assert render_music.main([".", *ARGS]) == 0
+
+    assert [argv[1:] for argv in loops] == [["--category", "music", "--loop"]] * 3
+    assert len(layers) == 2
+    assert notes == [[72, 36, 36], [72, 36, 36], [69, 33, 36]]  # lead, bass, drums untouched
+    ran, _ = commands
+    graphs = [c[c.index("-filter_complex") + 1] for c in ran if "-filter_complex" in c]
+    assert "atrim=end_sample=76800" in graphs[-2]  # "fast": 2 s / 1.25, at 48 kHz
+
+    files = [f"assets/audio/loop{s}.ogg" for s in ("", "-base", "-lead", "-fast", "-low")]
+    assert all((tmp_path / file).is_file() for file in files)
+    entries = {e["path"]: e for e in licences.load(tmp_path)}
+    assert entries.keys() == {"font.sf2", *files}
+    assert all(entries[file]["soundfonts"] == ["font.sf2"] for file in files)
+    assert licences.check(tmp_path) == []
+
+
+@pytest.mark.parametrize("failing", ["layer", "variant"])
+def test_a_failing_layer_or_variant_leaves_the_project_unchanged(
+    monkeypatch, tmp_path, capsys, commands, failing
+):
+    licences.add(tmp_path, "font.sf2", "soundfont", "a package", "MIT")
+    (tmp_path / "song.py").write_text(VARIED, encoding="utf-8")
     manifest = (tmp_path / licences.MANIFEST).read_bytes()
-    layer = {"true peak": 0.0, "leading silence": 2.0, "duration": 2.0}
-    monkeypatch.setattr(render_music.measure, "main", lambda argv: 0)  # the full loop passes
+    bad = failing == "layer"
+    layer = {"true peak": 0.0 if bad else -3.0, "leading silence": 2.0 if bad else 0.0}
+    layer["duration"] = 2.0
+    codes = iter([0, 0, 1])  # the full loop and the first variant pass, the last one fails
+    monkeypatch.setattr(render_music.measure, "main", lambda argv: next(codes))
     monkeypatch.setattr(
         render_music.measure,
         "measure",
         lambda path, loop, targets: (
-            (layer, True) if loop else ({"integrated loudness": -30.0}, False)
+            (layer, bad) if loop else ({"integrated loudness": -30.0}, False)
         ),
     )
 
     assert render_music.main([".", *ARGS]) == 1
 
     out = capsys.readouterr().out
-    for defect in ("true peak", "whole file is silent", "loop seam"):
+    defects = ("true peak", "whole file is silent", "loop seam") if bad else ("variant low",)
+    for defect in defects:
         assert defect in out
     assert not (tmp_path / "assets").exists()
     assert (tmp_path / licences.MANIFEST).read_bytes() == manifest
@@ -288,9 +337,11 @@ def test_a_failing_layer_leaves_the_project_unchanged(monkeypatch, tmp_path, cap
         ('{"base": ["bass", "drums", "lead"], "empty": []}', "layer 'empty' has no instrument"),
         ('{"../x": ["bass", "drums", "lead"]}', "layer name '../x'"),
         ('{"base": ["bass", "drums", "lead", "oboe"]}', "unknown instrument 'oboe'"),
+        ('{"base": ["bass", "drums", "lead"]}\nVARIANTS = {"base": {}}', "also a layer name"),
+        ('{}\nVARIANTS = {"../x": {}}', "variant name '../x'"),
     ],
 )
-def test_refuses_layers_that_cannot_sum_back(tmp_path, capsys, commands, layers, message):
+def test_refuses_layers_and_variants_it_cannot_write(tmp_path, capsys, commands, layers, message):
     licences.add(tmp_path, "font.sf2", "soundfont", "a package", "MIT")
     (tmp_path / "song.py").write_text(f"{LAYERED}LAYERS = {layers}\n", encoding="utf-8")
 
@@ -315,6 +366,11 @@ def test_missing_song_names_the_full_path(tmp_path, capsys, commands):
         ("SONG = []", "song.py: SONG must be a dictionary, not list"),
         ("TUNE = {}", "song.py: defines no SONG"),
         ("SONG = missing", "song.py: cannot load the song (NameError("),
+        ('TUNE = {}\nVARIANTS = {"a": {}}', "song.py: defines no SONG"),
+        (
+            SONG + 'VARIANTS = {"high": {"transpose": 100}}',
+            "song.py: variant high: section 'a', instrument 'lead': a note is outside",
+        ),
     ],
 )
 def test_a_bad_song_is_reported_with_its_sentence(tmp_path, capsys, commands, source, message):
