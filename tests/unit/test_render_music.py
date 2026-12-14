@@ -286,6 +286,85 @@ def test_a_bad_song_is_reported_with_its_sentence(tmp_path, capsys, commands, so
     assert commands == ([], [])
 
 
+@pytest.fixture
+def fonts(monkeypatch, tmp_path, commands):
+    """Two empty folders standing in for the SoundFont folders, and a render that passes."""
+    folders = [tmp_path / "system", tmp_path / "home"]
+    for folder in folders:
+        folder.mkdir()
+    monkeypatch.setattr(render_music.setup_check, "SOUNDFONT_DIRS", folders)
+    monkeypatch.setattr(render_music.measure, "main", lambda argv: 0)
+    return folders
+
+
+def used_soundfonts(commands):
+    return {command[-2] for command in commands[0] if command[0] == "fluidsynth"}
+
+
+@pytest.mark.parametrize("name", ["gm.sf3", "gm"])
+@pytest.mark.parametrize("folder", ["system", "audio", "assets/audio"])
+def test_finds_a_soundfont_by_name(tmp_path, commands, fonts, name, folder):
+    font = tmp_path / folder / "pack" / "gm.sf3"
+    font.parent.mkdir(parents=True)
+    font.touch()
+    (fonts[1] / "gm.sf3").symlink_to(font)  # the same file twice is one match
+    licences.add(tmp_path, font, "soundfont", "a package", "MIT")
+
+    assert render_music.main([".", "song.py", "--soundfont", name, *ARGS[3:]]) == 0
+
+    assert used_soundfonts(commands) == {str(font)}
+
+
+def test_an_unknown_name_lists_the_folders_and_the_soundfonts(tmp_path, capsys, commands, fonts):
+    (fonts[0] / "other.sf2").touch()
+
+    assert render_music.main([".", "song.py", "--soundfont", "gm", *ARGS[3:]]) == 2
+
+    (line,) = capsys.readouterr().err.splitlines()
+    searched = [tmp_path / "assets/audio", tmp_path / "audio", *fonts, fonts[0] / "other.sf2"]
+    assert all(str(path) in line for path in searched)
+    assert commands == ([], [])
+
+
+def test_a_name_that_matches_two_files_lists_them(capsys, commands, fonts):
+    matches = [fonts[0] / "gm.sf2", fonts[1] / "gm.sf3"]
+    for font in matches:
+        font.touch()
+
+    assert render_music.main([".", "song.py", "--soundfont", "gm", *ARGS[3:]]) == 2
+
+    (line,) = capsys.readouterr().err.splitlines()
+    assert all(str(font) in line for font in matches)
+    assert commands == ([], [])
+
+
+@pytest.mark.parametrize("recorded", ["system/gm.sf2", "audio/gm.sf2", "font.sf2"])
+def test_uses_the_only_licensed_soundfont_when_omitted(tmp_path, capsys, commands, fonts, recorded):
+    font = tmp_path / recorded
+    font.parent.mkdir(exist_ok=True)
+    font.touch()
+    licences.add(tmp_path, font, "soundfont", "a package", "MIT")
+    licences.add(tmp_path, "unlicensed.sf2", "soundfont", "a package", " ")
+
+    assert render_music.main([".", "song.py", *ARGS[3:]]) == 0
+
+    assert used_soundfonts(commands) == {str(font)}
+    assert str(font) in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("names", [[], ["one.sf2", "two.sf2"]])
+def test_an_omitted_soundfont_needs_exactly_one_entry(tmp_path, capsys, commands, fonts, names):
+    for name in names:
+        licences.add(tmp_path, name, "soundfont", "a package", "MIT")
+
+    assert render_music.main([".", "song.py", *ARGS[3:]]) == 2
+
+    error = capsys.readouterr().err
+    assert "--soundfont" in error
+    assert all(name in error for name in names)
+    assert commands == ([], [])
+
+
 @pytest.mark.parametrize("licence", [None, " "])
 def test_stops_without_a_soundfont_licence(tmp_path, capsys, commands, licence):
     if licence:

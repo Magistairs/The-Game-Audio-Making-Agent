@@ -30,7 +30,7 @@ is missing, run the `setup` skill: never install or download anything.
 
    ```sh
    python3 "${CLAUDE_PLUGIN_ROOT}/scripts/render_music.py" "<project folder>" audio/src/theme.py \
-       --soundfont "<full path of the SoundFont>" -o assets/audio/theme.ogg
+       --soundfont "<name of the SoundFont>" -o assets/audio/theme.ogg
    ```
 
    It writes `theme.ogg`, one `theme-<layer>.ogg` per layer and one `theme-<variant>.ogg` per
