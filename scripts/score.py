@@ -201,7 +201,7 @@ def render(song, tempo_factor=1.0, transpose=0):
     return midi
 
 
-def main():
+def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("song", help="Python file that defines SONG")
     parser.add_argument("-o", "--output", required=True, help="MIDI file to write")
@@ -209,7 +209,7 @@ def main():
     parser.add_argument(
         "--transpose", type=int, default=0, help="semitones to shift every note but the drums"
     )
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     try:
         # Opened apart from the run: an OSError of the song's own code keeps its traceback.
         try:
