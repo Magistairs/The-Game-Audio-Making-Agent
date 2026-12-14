@@ -73,7 +73,7 @@ it. A process is a Claude Code skill plus scripts:
 |---|---|---|---|
 | `sfx-plinkfx` | sound effects synthesised by [plinkfx](https://github.com/maximilianfeix/plinkfx): interface, pickups, jumps, hits, explosions, magic... | ffmpeg, Node.js | CC0, no credit needed |
 | `music-soundfont` | instrumental music loops: Claude writes the song as Python, which is rendered to MIDI, then to one stem per instrument through a SoundFont, then mixed | FluidSynth, ffmpeg, mido, a SoundFont | that of the SoundFont |
-| `music-adaptive` | from one song: the full loop, layers your game can stack or fade, and faster or transposed variants | same as `music-soundfont` | that of the SoundFont |
+| `music-adaptive` | from one song: the full loop, layers your game can stack or fade, and faster or transposed variants; or, from one song per track, a track set your game switches between on a bar line | same as `music-soundfont` | that of the SoundFont |
 
 Another skill, `setup`, checks what is missing and tells you how to install it.
 

@@ -14,11 +14,12 @@ song as code (human decision on PR #34): a security review does not block on it.
 
 ## Keys of `SONG`
 
-All five are required.
+All are required, except `metre`.
 
 | Key | Value |
 |---|---|
 | `tempo` | beats per minute |
+| `metre` | time signature, `(4, 4)` when absent: `(beats per bar, note that counts as one)`, the note being 1, 2, 4, 8 or 16. A beat of `tempo` and of the [patterns](#patterns) stays a quarter note, so a bar of `(6, 8)` lasts 3 beats. It sets the bar of [track sets](#track-sets) and of [lint](#lint), and is not written in the MIDI file |
 | `key` | key signature: `"C"`, `"F#"`, `"Bb"`, and with `m` for minor: `"Am"`, `"C#m"` |
 | `instruments` | `{name: General MIDI program}`, at most 15 entries, plus at most one [drum kit](#drums). Programs are numbered from 0 (0 is the acoustic grand piano). See [Velocity](#velocity) to set how hard an instrument plays |
 | `sections` | `{section name: {instrument name: pattern}}` |
@@ -150,6 +151,73 @@ the MIDI range 0..127 is an error that names the instrument, and no file is writ
 python3 scripts/score.py examples/night_walk.py -o night_walk_low.mid --transpose -3
 ```
 
+## Track sets
+
+A track set is several songs a game switches between on a bar line, for example one per stage
+of a run and one for a boss. It has one [song file](#keys-of-song) per track, and a set file
+that defines `SET` instead of `SONG`:
+
+```python
+# audio/src/run.py
+SET = {
+    "tempo": 120,
+    "metre": (4, 4),
+    "key": "Am",
+    "switch_bars": 2,
+    "tracks": {"stage": "stage.py", "boss": "boss.py"},
+}
+```
+
+| Key | Value |
+|---|---|
+| `tempo` | required: the tempo of every track |
+| `tracks` | required: `{track name: song file}`, the file relative to the folder of the set file. Track names are made of `a-z`, `0-9`, `_` and `-` |
+| `metre` | the metre of every track, `(4, 4)` when absent |
+| `key` | the key of every track; leave it out to let each track have its own |
+| `switch_bars` | a switch point every that many bars, 1 when absent |
+
+Each track has the `tempo`, `metre` and (when the set declares it) `key` of the set, lasts a
+whole number of bars, and has no `LAYERS` or `VARIANTS`; its `MIX` applies. A set that breaks
+one of these rules, or has an unknown key, is refused before anything is rendered.
+
+`scripts/render_music.py` takes the set file, and `-o` names the JSON manifest (a `.json`
+file):
+
+```sh
+python3 scripts/render_music.py <project folder> audio/src/run.py \
+    --soundfont "<name>" -o assets/audio/run.json
+```
+
+It writes one loop per track next to the manifest, `<manifest name>-<track>.ogg`, each
+measured like the full loop of a song. Each has its licence entry, with the set file as its
+source. Nothing is written if a track fails. `scripts/rebuild.py` skips these files: render
+the set again with the command above.
+
+The manifest of the set above, for a `stage` of 8 bars and a `boss` of 4:
+
+```json
+{
+  "sample_rate": 48000,
+  "tracks": {
+    "stage": {"file": "run-stage.ogg", "loop_samples": 768000, "tempo": 120,
+              "switch_points": [0, 192000, 384000, 576000]},
+    "boss": {"file": "run-boss.ogg", "loop_samples": 384000, "tempo": 120,
+             "switch_points": [0, 192000]}
+  }
+}
+```
+
+| Field | Value |
+|---|---|
+| `sample_rate` | the rate of the loops and of every sample count below, in Hz |
+| `file` | the loop of the track, relative to the folder of the manifest |
+| `loop_samples` | the length of the loop, in samples |
+| `tempo` | beats per minute, as the set declares it |
+| `switch_points` | the bar lines where the game may leave the track, in samples from the start of the loop. The first is 0; they repeat at every turn of the loop |
+
+The last switch point is less than `switch_bars` bars from the end when the number of bars is
+not a multiple of it: the next one is then 0 of the next turn.
+
 ## Lint
 
 `scripts/lint_score.py` reads a song and, before any render, prints one line per fault of
@@ -162,7 +230,7 @@ python3 scripts/lint_score.py examples/night_walk.py
 It exits 0 without findings, 1 with findings (0 with `--report`) and 2 when the song cannot be
 loaded. It reports: note time outside the major or natural minor scale of `key`, flat
 velocity, chords in the low register (a root and its fifth alone are not reported), an
-instrument that plays nothing, and one bar repeated many times in a row (a bar is 4 beats).
+instrument that plays nothing, and one bar repeated many times in a row (the bar of `metre`).
 Flat velocity is one finding for the whole song: it is reported only when every instrument
 with many notes keeps one single velocity (two such instruments may differ from each other).
 The drum kit is left out of it and has no pitch: only its repeats are checked, and whether it
@@ -184,6 +252,7 @@ A mistake in the structure of the song gives one sentence. `scripts/score.py` an
 | `SONG['sections'] must be a non-empty dictionary` | define at least one section |
 | `SONG['form'] must be a non-empty list of section names` | list the sections to play |
 | `SONG['form']: unknown section <name>, the sections are <names>` | fix the name in `form`, or add the section |
+| `SONG['metre']: metre must be a time signature such as (3, 4), not <value>` | write `metre` as in [the keys of `SONG`](#keys-of-song) |
 | `SONG['key']: unknown key <value>, ...` | write the key as in [the keys of `SONG`](#keys-of-song) |
 | `instrument <name>: program must be a whole number from 0 to 127, not <value>` | fix the program or the kit of the instrument |
 
