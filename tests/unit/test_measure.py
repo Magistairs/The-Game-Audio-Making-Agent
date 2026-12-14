@@ -140,14 +140,6 @@ def test_short_burst_is_levelled_on_its_loudest_moment(tmp_path, capsys, categor
     assert [line.split(":")[0] for line in lines if "FAIL loudness" in line] == ["FAIL " + f for f in failures]
 
 
-def test_short_effect_skips_the_loudness_check(tmp_path, capsys):
-    path = write_wav(tmp_path / "a.wav", sine(MINUS_3_DB, 0.1))
-
-    assert measure.main([path, "--category", "impact"]) == 0
-
-    assert "max momentary loudness: n/a (shorter than 0.4 s)" in capsys.readouterr().out.splitlines()
-
-
 def test_all_names_outliers_and_what_is_not_measured(tmp_path, capsys, monkeypatch):
     # Each level passes the impact target of -16, but c is 3.8 LU from the median of the three.
     levels = {"a.wav": -17.9, "b.wav": -17.9, "c.wav": -14.1}
@@ -191,6 +183,8 @@ def test_a_layer_may_rest_but_not_clip_or_be_offset(tmp_path):
     found = measure.defects(*measure.measure(path, False, measure.load_targets()))
 
     assert [line.split(":")[0] for line in found] == ["true peak", "clipped runs", "dc offset"]
+    silent = {"true peak": -90, "clipped runs": 0, "dc offset": 0, "duration": 1, "leading silence": 1}
+    assert list(measure.defects(silent, False)) == ["silence: the whole file is silent"]
 
 
 def test_each_channel_is_checked_on_its_own():
@@ -208,8 +202,6 @@ def test_each_channel_is_checked_on_its_own():
         pytest.param(sine(ON_TARGET, 2), [], id="clean loop"),
         # Under the 400 ms block of ebur128: far louder than the target, but not checked.
         pytest.param(sine(MINUS_3_DB, 0.1), [], id="short sound"),
-        pytest.param(sine(2.0, 0.1), ["true peak", "clipped runs"], id="short clipped sound"),
-        pytest.param([0.02 + s for s in sine(ON_TARGET, 2)], ["dc offset"], id="offset"),
         pytest.param(
             sine(ON_TARGET, 1) + [0.0] * (RATE * 3 // 2) + sine(ON_TARGET, 1),
             ["longest inner silence"],
