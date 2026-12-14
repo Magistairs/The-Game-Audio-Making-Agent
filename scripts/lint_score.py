@@ -11,7 +11,7 @@ import score
 
 # Share of the note time of an instrument that may lie outside the scale of the key.
 MAX_OUT_OF_KEY_SHARE = 0.10
-# Above this number of notes, an instrument that never changes velocity is reported.
+# Melodic instruments above this number of notes are reported when none of them changes velocity.
 MAX_FLAT_VELOCITY_NOTES = 32
 # Notes sounding together under this pitch are a low chord, unless they are a root and fifth.
 LOW_CHORD_PITCH = "C3"
@@ -80,12 +80,17 @@ def out_of_key(instrument, notes, spans, key):
         )
 
 
-def flat_velocity(instrument, notes, spans):
-    velocities = {velocity for *_, velocity in notes}
-    if len(notes) > MAX_FLAT_VELOCITY_NOTES and len(velocities) == 1:
+def flat_velocity(melodic, spans):
+    """One finding for the song, from the notes of every instrument but the drum kit."""
+    long = {name: notes for name, notes in melodic.items() if len(notes) > MAX_FLAT_VELOCITY_NOTES}
+    if long and all(len({velocity for *_, velocity in notes}) == 1 for notes in long.values()):
+        names = ", ".join(
+            f"`{name}` ({len(notes)} notes at {notes[0][3]})" for name, notes in long.items()
+        )
+        times = [note[:2] for notes in long.values() for note in notes]
         yield (
-            f"flat velocity: the {len(notes)} notes of `{instrument}` all have velocity "
-            f"{velocities.pop()} {where(spans, [note[:2] for note in notes])}"
+            f"flat velocity: every instrument with more than {MAX_FLAT_VELOCITY_NOTES} notes "
+            f"has one single velocity: {names} {where(spans, times)}"
         )
 
 
@@ -138,7 +143,7 @@ def lint(song, midi):
     """Return the findings of a song and its MIDI file, one line each."""
     _, kits = score.instrument_specs(song["instruments"])
     spans = section_spans(song)
-    findings = []
+    findings, melodic = [], {}
     for instrument, track in zip(song["instruments"], midi.tracks):
         notes = notes_of(track)
         if not notes:
@@ -150,9 +155,10 @@ def lint(song, midi):
         if not drums:  # the numbers of a drum kit are sounds, not pitches
             findings += out_of_key(instrument, notes, spans, song["key"])
             findings += low_chords(instrument, notes, spans)
-        findings += flat_velocity(instrument, notes, spans)
+            melodic[instrument] = notes
         limit = MAX_REPEATED_DRUM_BARS if drums else MAX_REPEATED_BARS
         findings += repeats(instrument, notes, spans, limit)
+    findings += flat_velocity(melodic, spans)
     return findings
 
 

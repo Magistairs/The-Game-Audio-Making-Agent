@@ -29,6 +29,16 @@ def test_a_clean_song_has_no_finding(tmp_path, capsys):
     assert capsys.readouterr().out == ""
 
 
+def test_one_varied_instrument_clears_flat_velocity(tmp_path, capsys):
+    patterns = {
+        "lead": [("A4", 0.125, 90)] + [("A4", 0.125)] * 32,
+        "pad": [("A4", 0.125)] * 33,
+    }
+
+    assert lint(tmp_path, {"lead": 73, "pad": 89}, patterns) == 0
+    assert capsys.readouterr().out == ""
+
+
 @pytest.mark.parametrize(
     "instruments, patterns, form, finding",
     [
@@ -40,10 +50,16 @@ def test_a_clean_song_has_no_finding(tmp_path, capsys):
             id="out of key",
         ),
         pytest.param(
-            {"lead": 73},
-            {"lead": [("A4", 0.125)] * 33},
+            # The varied drum kit does not count.
+            {"lead": 73, "pad": {"program": 89, "velocity": 70}, "drums": {"kit": 0}},
+            {
+                "lead": [("A4", 0.125)] * 33,
+                "pad": [("A4", 0.125)] * 33,
+                "drums": [("kick", 4, 100), ("kick", 0.125)],
+            },
             ["a"],
-            "flat velocity: the 33 notes of `lead` all have velocity 80 (section a)",
+            "flat velocity: every instrument with more than 32 notes has one single velocity: "
+            "`lead` (33 notes at 80), `pad` (33 notes at 70) (section a)",
             id="flat velocity",
         ),
         pytest.param(
