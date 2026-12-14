@@ -100,7 +100,7 @@ In Claude Code:
 
 ```
 /plugin marketplace add Magistairs/The-Game-Making-Agent-Audio
-/plugin install the-game-making-agent-audio@the-game-making-agent-audio
+/plugin install tgma-audio@the-game-making-agent-audio
 ```
 
 Then install the tools the processes use. Python 3 and Node.js are needed in both cases.

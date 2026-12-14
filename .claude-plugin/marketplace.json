@@ -6,7 +6,7 @@
   },
   "plugins": [
     {
-      "name": "the-game-making-agent-audio",
+      "name": "tgma-audio",
       "source": "./",
       "description": "Processes that make a game's audio: sound effects and music."
     }
