@@ -269,6 +269,11 @@ def test_missing_song_names_the_full_path(tmp_path, capsys, commands):
         ("SONG = []", "song.py: SONG must be a dictionary, not list"),
         ("TUNE = {}", "song.py: defines no SONG"),
         ("SONG = missing", "song.py: cannot load the song (NameError("),
+        ('TUNE = {}\nVARIANTS = {"a": {}}', "song.py: defines no SONG"),
+        (
+            SONG + 'VARIANTS = {"high": {"transpose": 100}}',
+            "song.py: variant high: section 'a', instrument 'lead': a note is outside",
+        ),
     ],
 )
 def test_a_bad_song_is_reported_with_its_sentence(tmp_path, capsys, commands, source, message):

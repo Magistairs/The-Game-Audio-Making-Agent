@@ -158,20 +158,24 @@ def render(project, song, soundfont, output):
         module = runpy.run_path(str(path))
         gains = dict(module.get("MIX", {}))
         layers = {name: list(part) for name, part in module.get("LAYERS", {}).items()}
-        variants = {
-            name: score.render(module["SONG"], **options)
-            for name, options in module.get("VARIANTS", {}).items()
-        }
+        options = {name: dict(chosen) for name, chosen in module.get("VARIANTS", {}).items()}
     except Exception as error:
         raise ValueError(f"{unloadable} ({error!r})") from error
     if "SONG" not in module:
         raise ValueError(f"{song}: defines no SONG")
-    try:
-        midi = score.render(module["SONG"])
-    except ValueError as error:
-        raise ValueError(f"{song}: {error}") from error
-    except Exception as error:
-        raise ValueError(f"{unloadable} ({error!r})") from error
+
+    def score_midi(where, **chosen):
+        try:
+            return score.render(module["SONG"], **chosen)
+        except ValueError as error:
+            raise ValueError(f"{where}: {error}") from error
+        except Exception as error:
+            raise ValueError(f"{unloadable} ({error!r})") from error
+
+    midi = score_midi(song)
+    variants = {
+        name: score_midi(f"{song}: variant {name}", **chosen) for name, chosen in options.items()
+    }
     instruments = [track.name for track in midi.tracks]
     unknown = gains.keys() - set(instruments)
     if unknown:

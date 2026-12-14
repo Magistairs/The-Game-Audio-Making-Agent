@@ -155,7 +155,7 @@ Plus one shared measurement tool used by every process. SFX synthesis is not reb
   links to them. `night_walk.py`, with no OGG, is the sample song the `music-soundfont` skill
   points to.
 
-**Built in M2:**
+**Built so far (M2):**
 
 - **`music-adaptive`** (`skills/music-adaptive/`, `scripts/render_music.py`): from one song
   file, the full loop plus its layers and variants below, measured as decided in
