@@ -18,9 +18,10 @@ def lint(folder, instruments, patterns, form=("a",), options=()):
 
 def test_a_clean_song_has_no_finding(tmp_path, capsys):
     # The drum kit is no pitch: its low hits together are neither out of key nor a low chord.
+    # A root and its fifth under C3 (power chord) are no low chord either.
     patterns = {
         "lead": [("A4", 1, 90), (("C5", "E5"), 1), ("B4", 2)],
-        "bass": [("A2", 2), ("E2", 2)],
+        "bass": [(("A1", "E2"), 2), ("E2", 2)],
         "drums": [(("kick", "low_tom"), 2), (("rimshot", "clap"), 2)],
     }
 
@@ -47,9 +48,9 @@ def test_a_clean_song_has_no_finding(tmp_path, capsys):
         ),
         pytest.param(
             {"bass": 33},
-            {"bass": [(("E2", "B2"), 2), (("A2", "E3"), 2)]},
+            {"bass": [(("E2", "G2", "B2"), 2), (("A1", "C2"), 2)]},  # a triad, a third
             ["a", "a"],  # a section played twice is still one line
-            "low chords: `bass` has notes together under C3 in 2 of its chords (section a)",
+            "low chords: `bass` has notes together under C3 in 4 of its chords (section a)",
             id="low chords",
         ),
         pytest.param(
@@ -60,11 +61,11 @@ def test_a_clean_song_has_no_finding(tmp_path, capsys):
             id="unused instrument",
         ),
         pytest.param(
-            # Five equal bars: above the limit of the lead, under the one of the drum kit.
+            # 16 equal bars: above the limit of the lead, at the one of the drum kit.
             {"lead": 73, "drums": {"kit": 0}},
             {"lead": [("A4", 4)], "drums": [("kick", 4)]},
-            ["a"] * 5,
-            "repeat: `lead` plays the same bar 5 times in a row, bars 1 to 5 (section a)",
+            ["a"] * 16,
+            "repeat: `lead` plays the same bar 16 times in a row, bars 1 to 16 (section a)",
             id="repeat",
         ),
     ],

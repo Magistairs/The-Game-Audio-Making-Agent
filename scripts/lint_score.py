@@ -13,18 +13,20 @@ import score
 MAX_OUT_OF_KEY_SHARE = 0.10
 # Above this number of notes, an instrument that never changes velocity is reported.
 MAX_FLAT_VELOCITY_NOTES = 32
-# Two or more notes sounding together under this pitch are a low chord.
+# Notes sounding together under this pitch are a low chord, unless they are a root and fifth.
 LOW_CHORD_PITCH = "C3"
 # Times in a row a melodic instrument may play the same bar.
 MAX_REPEATED_BARS = 4
-# The same for the drum kit, whose patterns repeat more.
-MAX_REPEATED_DRUM_BARS = 8
+# The same for the drum kit, which may hold one pattern for 16 bars.
+MAX_REPEATED_DRUM_BARS = 16
 # Length of a bar: the score format has no time signature.
 BEATS_PER_BAR = 4
 
 # Semitones above the tonic of the major and of the natural minor scale.
 MAJOR = (0, 2, 4, 5, 7, 9, 11)
 MINOR = (0, 2, 3, 5, 7, 8, 10)
+# Semitones between the two notes of a power chord (root and fifth).
+PERFECT_FIFTH = 7
 
 
 def notes_of(track):
@@ -94,7 +96,11 @@ def low_chords(instrument, notes, spans):
     for start, end, pitch, _ in notes:
         if pitch < limit:
             low.setdefault((start, end), set()).add(pitch)
-    chords = [time for time, pitches in low.items() if len(pitches) > 1]
+    chords = [
+        time
+        for time, pitches in low.items()
+        if len(pitches) > 2 or (len(pitches) == 2 and max(pitches) - min(pitches) != PERFECT_FIFTH)
+    ]
     for name in dict.fromkeys(name for *_, name in spans):
         here = [
             start

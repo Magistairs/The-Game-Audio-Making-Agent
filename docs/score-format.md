@@ -161,10 +161,11 @@ python3 scripts/lint_score.py examples/night_walk.py
 
 It exits 0 without findings, 1 with findings (0 with `--report`) and 2 when the song cannot be
 loaded. It reports: note time outside the major or natural minor scale of `key`, one velocity
-on many notes, chords in the low register, an instrument that plays nothing, and one bar
-repeated many times in a row (a bar is 4 beats). The drum kit has no pitch: only its velocity
-and its repeats are checked. The limits are the constants at the top of the script. A finding
-is a fact about the notes, which may be what the writer wants.
+on many notes, chords in the low register (a root and its fifth alone are not reported), an
+instrument that plays nothing, and one bar repeated many times in a row (a bar is 4 beats).
+The drum kit has no pitch: only its velocity and its repeats are checked. The limits are the
+constants at the top of the script. A finding is a fact about the notes, which may be what the
+writer wants.
 
 ## Errors
 
