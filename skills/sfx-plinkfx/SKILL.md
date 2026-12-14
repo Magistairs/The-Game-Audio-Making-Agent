@@ -25,6 +25,7 @@ if the script reports one missing, give the user the install line it prints and 
    `--category` picks the loudness target: `ui` for interface sounds and quiet feedback,
    `impact` for louder gameplay events. It writes `assets/audio/<name>.wav` and `.ogg` and
    their entries in `audio-licences.json`. A loop sound also gets its seam checked.
+   When the game is a web game that loads OGG, pass `--format ogg` so that only the OGG is written.
 
    Before measuring, the script corrects the render: a gain towards the loudness target
    (maximum momentary loudness, integrated for a loop), held 0.5 dB under the true peak
