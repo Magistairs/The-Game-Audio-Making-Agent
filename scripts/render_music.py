@@ -1,8 +1,9 @@
 """Render a song module to an OGG loop: one FluidSynth stem per instrument, mixed by ffmpeg.
 
-A song with LAYERS also gives one loop per layer, <output name>-<layer>.ogg.
+A song with LAYERS also gives one loop per layer, <output name>-<layer>.ogg, and one with
+VARIANTS one loop per variant, <output name>-<variant>.ogg.
 
-Exit code: 0 the loop is written and recorded, 1 it has a defect, 2 it could not be rendered.
+Exit code: 0 every file is written and recorded, 1 one has a defect, 2 it could not be rendered.
 """
 
 import argparse
@@ -149,26 +150,51 @@ def encode(source, gain, output, quality):
     run(command + ["-fflags", "+bitexact", "-flags:a", "+bitexact", str(output)])
 
 
-def layer_outputs(output, layers, instruments):
-    """The OGG file of each layer, next to the loop; refuse layers that cannot sum back to it."""
+def named_outputs(output, kind, names):
+    """The OGG file of each layer or variant, next to the loop."""
+    path = Path(output)
+    for name in names:
+        # The name goes into a file name: lower case, so that two names never share a file.
+        if not re.fullmatch(r"[a-z0-9_-]+", str(name)):
+            raise ValueError(
+                f"{kind.upper()}S: {kind} name {name!r} must only use a-z, 0-9, _ and -"
+            )
+    return {name: path.with_name(f"{path.stem}-{name}.ogg").as_posix() for name in names}
+
+
+def check_layers(layers, instruments):
+    """Refuse layers that cannot sum back to the loop."""
     score.check_layers(layers, instruments)
     if not layers:
-        return {}
+        return
     for layer, names in layers.items():
-        # The name goes into a file name: lower case, so that two layers never share a file.
-        if not re.fullmatch(r"[a-z0-9_-]+", str(layer)):
-            raise ValueError(f"LAYERS: layer name {layer!r} must only use a-z, 0-9, _ and -")
         if not names:
             raise ValueError(f"LAYERS: layer {layer!r} has no instrument")
     left_out = set(instruments).difference(*layers.values())
     if left_out:
         raise ValueError(f"LAYERS: instruments in no layer: {sorted(left_out)}")
-    path = Path(output)
-    return {layer: path.with_name(f"{path.stem}-{layer}.ogg").as_posix() for layer in layers}
+
+
+def render_loop(midi, soundfont, folder, gains, targets, quality):
+    """Render the song to folder/loop.ogg, at the music loudness target.
+
+    Return that file and what a layer needs to sum back to it: the stems, their levels, the
+    length in samples and the overall gain.
+    """
+    samples = round(midi.length * SAMPLE_RATE)
+    stems = render_stems(midi, soundfont, folder)
+    mixed, loop = folder / "mix.wav", folder / "loop.ogg"
+    levels = [gains.get(track.name, 0) for track in midi.tracks]
+    mix(stems, levels, samples, mixed)
+    loudness = measure.measure(mixed, False, targets)[0]["integrated loudness"]
+    target = targets["categories"]["music"]["loudness_lufs"]
+    volume = 0 if loudness is None else target - loudness
+    encode(mixed, volume, loop, quality)
+    return loop, stems, levels, samples, volume
 
 
 def render(project, song, soundfont, output):
-    """Write the loop, its layers and their licence entries if all of them pass the measurement.
+    """Write the loop, its layers, its variants and their licence entries if all of them pass.
 
     Return the exit code of the measurement.
     """
@@ -186,35 +212,42 @@ def render(project, song, soundfont, output):
         module = runpy.run_path(str(path))
         gains = dict(module.get("MIX", {}))
         layers = {name: list(part) for name, part in module.get("LAYERS", {}).items()}
+        options = {name: dict(chosen) for name, chosen in module.get("VARIANTS", {}).items()}
     except Exception as error:
         raise ValueError(f"{unloadable} ({error!r})") from error
     if "SONG" not in module:
         raise ValueError(f"{song}: defines no SONG")
-    try:
-        midi = score.render(module["SONG"])
-    except ValueError as error:
-        raise ValueError(f"{song}: {error}") from error
-    except Exception as error:
-        raise ValueError(f"{unloadable} ({error!r})") from error
+
+    def score_midi(where, **chosen):
+        try:
+            return score.render(module["SONG"], **chosen)
+        except ValueError as error:
+            raise ValueError(f"{where}: {error}") from error
+        except Exception as error:
+            raise ValueError(f"{unloadable} ({error!r})") from error
+
+    midi = score_midi(song)
+    variants = {
+        name: score_midi(f"{song}: variant {name}", **chosen) for name, chosen in options.items()
+    }
     instruments = [track.name for track in midi.tracks]
     unknown = gains.keys() - set(instruments)
     if unknown:
         raise ValueError(f"MIX: unknown instruments {sorted(unknown)}")
-    layer_files = layer_outputs(output, layers, instruments)
+    check_layers(layers, instruments)
+    layer_files = named_outputs(output, "layer", layers)
+    variant_files = named_outputs(output, "variant", variants)
+    both = sorted(layer_files.keys() & variant_files.keys())
+    if both:
+        raise ValueError(f"VARIANTS: {both[0]!r} is also a layer name: they would share a file")
     targets = measure.load_targets()
-    target = targets["categories"]["music"]["loudness_lufs"]
 
     with tempfile.TemporaryDirectory() as temporary:
         folder = Path(temporary)
-        samples = round(midi.length * SAMPLE_RATE)
-        stems = render_stems(midi, soundfont, folder)
-        mixed, loop = folder / "mix.wav", folder / "loop.ogg"
-        levels = [gains.get(name, 0) for name in instruments]
-        mix(stems, levels, samples, mixed)
-        loudness = measure.measure(mixed, False, targets)[0]["integrated loudness"]
-        volume = 0 if loudness is None else target - loudness
         quality = LAYERED_OGG_QUALITY if layer_files else OGG_QUALITY
-        encode(mixed, volume, loop, quality)
+        loop, stems, levels, samples, volume = render_loop(
+            midi, soundfont, folder, gains, targets, quality
+        )
         code = measure.main([str(loop), "--category", "music", "--loop"])
         if code:
             return code
@@ -229,6 +262,15 @@ def render(project, song, soundfont, output):
                 print(f"FAIL layer {layer}: {failure}")
             if failures:
                 return 1
+            written[file] = ogg
+        for number, (name, file) in enumerate(variant_files.items()):
+            part = folder / f"variant{number}"
+            part.mkdir()
+            ogg = render_loop(variants[name], soundfont, part, gains, targets, OGG_QUALITY)[0]
+            print(f"variant {name}:")
+            code = measure.main([str(ogg), "--category", "music", "--loop"])
+            if code:
+                return code
             written[file] = ogg
         (project / output).parent.mkdir(parents=True, exist_ok=True)
         for file, ogg in written.items():
@@ -255,7 +297,7 @@ def main(argv=None):
     parser.add_argument("project", help="folder of the game project")
     relative = "absolute, or relative to the project folder"
     parser.add_argument(
-        "song", help=f"Python file that defines SONG, and optionally MIX and LAYERS; {relative}"
+        "song", help=f"Python file that defines SONG, optionally MIX, LAYERS, VARIANTS; {relative}"
     )
     parser.add_argument(
         "--soundfont",
