@@ -185,11 +185,13 @@ def render_loop(midi, soundfont, folder, gains, targets, quality):
     return loop, stems, levels, samples, volume
 
 
-def render(project, song, soundfont, output):
+def render(project, song, soundfont, output, destination=None):
     """Write the loop, its layers, its variants and their licence entries if all of them pass.
 
+    With `destination`, they go to that folder instead of the project.
     Return the exit code of the measurement.
     """
+    destination = destination or project
     soundfont = find_soundfont(project, soundfont)
     licence = soundfont_entry(project, soundfont)
     soundfont = project / soundfont
@@ -264,13 +266,13 @@ def render(project, song, soundfont, output):
             if code:
                 return code
             written[file] = ogg
-        (project / output).parent.mkdir(parents=True, exist_ok=True)
+        (destination / output).parent.mkdir(parents=True, exist_ok=True)
         for file, ogg in written.items():
-            shutil.move(ogg, project / file)
+            shutil.move(ogg, destination / file)
 
     for file in written:
         licences.add(
-            project,
+            destination,
             file,
             "music",
             licences.manifest_path(project, song),
