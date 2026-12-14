@@ -8,10 +8,16 @@ description: Use when the user wants music or a music loop for a game, made from
 See [sheet.md](sheet.md) for what this process costs and produces. If a tool or a SoundFont
 is missing, run the `setup` skill: never install or download anything.
 
-1. **Choose the instruments from the requested style**, before writing the song. If no style
-   is given, ask for it. When nobody can answer (unattended run), take it from the project's
-   design documents, or else use acoustic instruments (piano, acoustic bass, strings).
-   Pick General MIDI programs that fit, numbered from 0 as in the score format:
+1. **Gather the brief**, before writing the song: the style, the use in the game (menu,
+   exploration, combat, boss...), the mood, an approximate loop length, and whether the loop
+   must crossfade with another loop of the project. Ask for what is not given. When nobody can
+   answer (unattended run), take each from the project's design documents, or else use
+   acoustic instruments (piano, acoustic bass, strings), and state each assumption in your
+   report. When the project has `audio/audio-direction.json` ([format](../../docs/audio-direction.md)),
+   its style and mood give the SoundFont, instruments, tempo range and key: follow them.
+   When the loop must crossfade with an existing one, read that song file first and follow
+   *Several moods of one theme* below.
+   Else pick General MIDI programs that fit the style, numbered from 0 as in the score format:
 
    | Style | Programs | Drum kit |
    |---|---|---|
@@ -31,6 +37,15 @@ is missing, run the `setup` skill: never install or download anything.
    `${CLAUDE_PLUGIN_ROOT}/examples/night_walk.py`. Compose your own melody: a style reference
    given by the user describes a track, never copy its melody. End the song so that it leads
    back to its start, since it loops.
+
+   **Several moods of one theme.** Loops a game crossfades between (calm, action, epic of one
+   place) share the key, the chord progression and the theme: the same melody and bass roots,
+   re-orchestrated. They differ by instruments, density, register, drums and tempo. Write the
+   second mood from the first song file, not from a blank page: copy it, then change the
+   arrangement and tempo, keeping the chords bar for bar. Model:
+   `${CLAUDE_PLUGIN_ROOT}/examples/music/darksynth-scifi/` (calm, action and epic in E minor on
+   one bass line). A crossfade of a second or two needs no shared tempo or length; a switch on
+   the beat does, and that is the `music-adaptive` skill.
 3. **Choose a SoundFont** that fits the game, among those listed with `"kind": "soundfont"` in
    the project's `audio-licences.json`. Without an entry the render stops: run the `setup`
    skill, which records one with the user's agreement. Never guess a licence.
