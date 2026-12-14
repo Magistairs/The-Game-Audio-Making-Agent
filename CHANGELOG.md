@@ -1,0 +1,81 @@
+# Changelog
+
+All notable changes to this project are documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this
+project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [v0.2.1] - 2026-12-14
+
+A small update. The plugin is still a work in progress: expect changes.
+
+### Before you update
+
+- **Changed:** the plugin is now called `tgma-audio` and its skills are
+  `/tgma-audio:<process>`. If you installed it as
+  `the-game-making-agent-audio@the-game-making-agent-audio`, uninstall it and install
+  `tgma-audio@the-game-making-agent-audio`.
+- **Changed:** the licence is now Apache 2.0 with the Commons Clause (v0.2.0 was MIT): you may
+  use, modify and share the plugin, not sell it.
+- **Changed:** Python 3.12 or later is required, and the setup check says so.
+
+### Adaptive music
+
+- **Added:** a `music-adaptive` skill that makes, from songs written as code, layers your game
+  can stack or fade, and faster, slower or transposed variants of a loop.
+- **Added:** track sets: one loop per track on a shared bar grid, with a manifest that tells
+  your game where it can switch from one to another.
+- **Added:** songs can declare their metre (4/4 by default) and their layers, and
+  `score.py --transpose` writes a transposed MIDI file without moving the drums.
+
+### Sound effects
+
+- **Added:** render a plinkfx recipe of your own project when no catalogue sound fits.
+- **Added:** `--variants` renders several takes of a repeated sound.
+- **Added:** `--format ogg|wav|both` chooses the files written.
+- **Changed:** one-shot interface and impact sounds are levelled on their loudest moment, so
+  short hits now reach their loudness target.
+- **Changed:** a sound recorded from another source is no longer replaced without `--replace`.
+- **Changed:** when you compare several short sounds, Claude hands over one file that plays
+  each of them three times.
+- **Fixed:** a missing Node.js is reported by the setup check and before plinkfx runs.
+
+### Music rendering
+
+- **Added:** an audio direction file that records the music styles of your game once, and
+  `direction.py` to check it and a song against it.
+- **Added:** `lint_score.py` warns about faults visible in the notes before rendering (out of
+  key, flat velocity, low chords, unused instruments, repeated bars).
+- **Changed:** `--soundfont` accepts a bare file name, and can be left out when your project
+  has one licensed SoundFont.
+- **Changed:** instrument stems are rendered in parallel, which is faster.
+- **Changed:** a structural mistake in a song is reported in one clear sentence.
+
+### Checking your sounds
+
+- **Added:** `measure.py` also reports clipping, DC offset and silence inside a sound.
+- **Added:** `measure.py --all` measures every sound of a project and names those that stand
+  out in their category.
+- **Added:** `measure.py --describe` gives the attack, ring time, spectral centre and band
+  shares of a sound effect.
+- **Added:** `picture.py` draws the waveform and spectrogram of one sound, or two side by side
+  on the same scales.
+- **Added:** `rebuild.py` renders the sounds of a project again from their recorded sources, or
+  reports which would change (the loops of a track set are skipped).
+
+### Licences and credits
+
+- **Added:** `licences.py credits` prints the credit lines your game owes.
+- **Changed:** `licences.py check` also reports stale entries and missing sources.
+- **Fixed:** a malformed licence manifest is reported clearly instead of crashing.
+
+### Examples and documentation
+
+- **Changed:** the example loops are now 24 (8 styles, 3 moods each), listed in the README with
+  advice on how to ask for better results.
+- **Added:** an example sword clash sound effect with its recipe.
+- **Added:** contributing and security guides, and a bug report form.
+- **Changed:** Claude hands over audio files as clickable links to the OGG.
+- **Fixed:** the SoundFont download link for Windows.
+
+[v0.2.1]: https://github.com/Magistairs/The-Game-Making-Agent-Audio/compare/5f291eb...v0.2.1

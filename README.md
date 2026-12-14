@@ -60,7 +60,7 @@ From a plinkfx recipe of its own, CC0:
 [sword-clash.ogg](https://github.com/Magistairs/The-Game-Making-Agent-Audio/raw/main/examples/sword-clash.ogg),
 two blades ringing and scraping ([recipe](examples/sfx/sword-clash.json)).
 
-> **Status: early (0.2.0).** Three processes work: synthesised sound effects, SoundFont music
+> **Status: early (0.2.1).** Three processes work: synthesised sound effects, SoundFont music
 > and adaptive music.
 > Linux and Windows. Expect changes.
 
