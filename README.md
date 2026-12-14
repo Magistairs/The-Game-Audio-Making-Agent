@@ -193,6 +193,11 @@ python3 scripts/measure.py <file> --category ui|impact|music [--loop]
 
 # Check that every audio file and SoundFont of a project has a licence entry
 python3 scripts/licences.py check <project>
+
+# Check the project's audio direction, or a song against one of its styles and moods
+# (format: docs/audio-direction.md)
+python3 scripts/direction.py check <project>
+python3 scripts/direction.py song <project> <song.py> --style <name> --mood <name>
 ```
 
 ## Licences

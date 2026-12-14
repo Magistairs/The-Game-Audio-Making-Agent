@@ -120,6 +120,8 @@ def test_velocity_is_80_unless_the_instrument_or_the_note_sets_it():
         ({"form": []}, r"SONG\['form'\] must be a non-empty list"),
         ({"form": ["a", "chorus"]}, r"SONG\['form'\]: unknown section 'chorus'.*'a'"),
         ({"form": [["a"]]}, r"SONG\['form'\]: unknown section \['a'\].*'a'"),
+        ({"key": "H"}, r"SONG\['key'\]: unknown key 'H'"),
+        ({"instruments": {"drums": {"kit": 128}}}, "instrument 'drums': program.*0 to 127"),
     ],
 )
 def test_a_structural_mistake_fails_naming_it(changes, message):
