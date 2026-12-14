@@ -18,6 +18,7 @@ import measure
 import tools
 
 OUTPUT_DIR = "assets/audio"
+CATALOGUE_PREFIX = "plinkfx sound "  # the source recorded for a catalogue sound
 CATEGORIES = ("ui", "impact")  # the sound effect targets of measure_targets.json
 OGG_QUALITY = "6"
 FORMATS = {"ogg": (".ogg",), "wav": (".wav",), "both": (".wav", ".ogg")}  # --format
@@ -111,21 +112,26 @@ def check_overwrite(project, name, source, suffixes):
                 )
 
 
-def make(project, sound, category, replace=False, suffixes=FORMATS["both"], variants=1):
+def make(project, sound, category, replace=False, suffixes=FORMATS["both"], takes=(None,), destination=None):
+    """Render each take: None is the sound itself, written as <name>; n is its variant <name>-n.
+
+    With `destination`, the files and their entries go to that folder instead of the project.
+    """
+    destination = destination or project
     with tempfile.TemporaryDirectory() as folder:
-        name, source = sound, f"plinkfx sound {sound}"
+        name, source = sound, CATALOGUE_PREFIX + sound
         if sound.endswith(".json"):
             name, source = copy_recipe(project, sound, folder)
             sound = name + ".json"
-        names = [name] if variants == 1 else [f"{name}-{n}" for n in range(1, variants + 1)]
+        names = [name if take is None else f"{name}-{take}" for take in takes]
         if not replace:
             for target_name in names:
                 check_overwrite(project, target_name, source, suffixes)
         loop = json.loads(run("plinkfx", "show", sound, folder=folder)).get("loop")
         files = []
-        for take, target_name in enumerate(names):
+        for take, target_name in zip(takes, names):
             wav, ogg = (Path(folder) / (target_name + suffix) for suffix in (".wav", ".ogg"))
-            option = [] if variants == 1 else ["--variant", str(take)]
+            option = [] if take is None else ["--variant", str(take - 1)]
             run("plinkfx", "render", sound, "-o", wav.name, *option, folder=folder)
             set_gain(wav, category, loop, folder)
             if not loop:  # a cut would break the loop
@@ -141,17 +147,17 @@ def make(project, sound, category, replace=False, suffixes=FORMATS["both"], vari
                 print(f"{file.name}:", flush=True)
                 code = measure.main([str(file), "--category", category] + (["--loop"] if loop else []))
                 if code:
-                    if variants > 1:
+                    if len(takes) > 1:
                         print(f"variant {target_name} failed: no variant was written")
                     return code
                 files.append(file)
-        licences.load(project)  # a broken manifest must fail before a file is in the project
-        output = Path(project) / OUTPUT_DIR
+        licences.load(destination)  # a broken manifest must fail before a file is in the project
+        output = Path(destination) / OUTPUT_DIR
         output.mkdir(parents=True, exist_ok=True)
         for file in files:
             target = output / file.name
             shutil.move(file, target)
-            licences.add(project, target.absolute(), "sfx", source, "CC0-1.0", category=category, loop=bool(loop))
+            licences.add(destination, target.absolute(), "sfx", source, "CC0-1.0", category=category, loop=bool(loop))
             print(f"added {target}")
     return 0
 
@@ -204,7 +210,8 @@ def main(argv=None):
     try:
         if args.list is not None:
             return list_sounds(args.list)
-        return make(args.project, args.name, args.category, args.replace, FORMATS[args.format], args.variants)
+        takes = [None] if args.variants == 1 else range(1, args.variants + 1)
+        return make(args.project, args.name, args.category, args.replace, FORMATS[args.format], takes)
     # KeyError and TypeError: a manifest that is JSON but not in the manifest format.
     except (tools.MissingTool, ValueError, OSError, KeyError, TypeError) as error:
         print(repr(error) if isinstance(error, (KeyError, TypeError)) else error, file=sys.stderr)

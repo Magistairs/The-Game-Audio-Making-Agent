@@ -148,6 +148,11 @@ Plus one shared measurement tool used by every process. SFX synthesis is not reb
   line, sorted by path: a missing entry or licence, an entry whose file or project source
   (`.json` or `.py`) is missing, and a malformed manifest, without a traceback
   ([licence-manifest.md](../licence-manifest.md)).
+- **Rebuild** (`scripts/rebuild.py`): renders every sound effect and music loop of the manifest
+  again from its recorded source, and reports each file as `same` (same bytes), `changed` or
+  `skipped`, then replaces the changed ones. `--check` changes nothing and fails on a file that
+  would change or is skipped; `--only` limits the run. Adaptive music sets are not rebuilt
+  ([licence-manifest.md](../licence-manifest.md#rebuilding)).
 - **Audio direction** (`scripts/direction.py`, format in
   [audio-direction.md](../audio-direction.md)): a project records each music style once in
   `audio/audio-direction.json` (SoundFont, instruments, and per mood a tempo range and a key),
