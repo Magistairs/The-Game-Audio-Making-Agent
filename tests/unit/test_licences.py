@@ -1,3 +1,7 @@
+import json
+
+import pytest
+
 import licences
 
 
@@ -42,3 +46,84 @@ def test_check_fails_on_an_empty_licence(tmp_path, capsys):
 
     assert licences.main(["check", str(tmp_path)]) == 1
     assert "assets/audio/hit.wav" in capsys.readouterr().err
+
+
+def check_lines(project, manifest, capsys):
+    """Write the manifest (a text, or the entries of "files") and return the lines of a failed check."""
+    text = manifest if isinstance(manifest, str) else json.dumps({"files": manifest})
+    (project / licences.MANIFEST).write_text(text, encoding="utf-8")
+    assert licences.main(["check", str(project)]) == 1
+    return capsys.readouterr().err.splitlines()
+
+
+def entry(path, source="test", kind="sfx", licence="MIT"):
+    return {"path": path, "kind": kind, "source": source, "licence": licence}
+
+
+def test_check_reports_a_missing_file_except_for_a_soundfont(tmp_path, capsys):
+    entries = [entry("assets/audio/gone.wav"), entry("gm.sf2", kind="soundfont")]
+
+    assert check_lines(tmp_path, entries, capsys) == [
+        "assets/audio/gone.wav: listed in audio-licences.json, file missing"
+    ]
+
+
+def test_check_reports_a_missing_source_file_only(tmp_path, capsys):
+    sources = [
+        "audio/src/gone.json",
+        "gone.py",
+        "https://example.com/pack.json",
+        "a pack, see readme.py",
+        str(tmp_path / "gone.py"),
+        "plinkfx sound coin",
+        "kept.py",
+    ]
+    touch(tmp_path / "kept.py")
+    entries = [entry(f"{number}.sf2", source, "soundfont") for number, source in enumerate(sources)]
+
+    assert check_lines(tmp_path, entries, capsys) == [
+        "0.sf2: source audio/src/gone.json missing",
+        "1.sf2: source gone.py missing",
+    ]
+
+
+@pytest.mark.parametrize("manifest", ["{", "[]", "{}", '{"files": 1}'])
+def test_check_reports_a_manifest_that_is_not_a_json_list(tmp_path, capsys, manifest):
+    touch(tmp_path / "assets/audio/hit.wav")
+
+    broken, unlisted = check_lines(tmp_path, manifest, capsys)
+
+    assert broken.startswith("audio-licences.json: ")
+    assert unlisted == "assets/audio/hit.wav: no entry in audio-licences.json"
+
+
+def test_check_reports_each_broken_entry_and_goes_on(tmp_path, capsys):
+    entries = [
+        "hit.wav",
+        {"kind": "sfx"},
+        {"path": 3},
+        entry("gm.sf2", kind="soundfont", licence=""),
+        {**entry("gm.sf3", kind="soundfont"), "soundfonts": 3},
+    ]
+
+    assert check_lines(tmp_path, entries, capsys) == [
+        "audio-licences.json: files[0]: not an object",
+        "audio-licences.json: files[1]: no path",
+        "audio-licences.json: files[2]: no path",
+        "gm.sf2: empty licence",
+        "gm.sf3: soundfonts is not a list of paths",
+    ]
+
+
+def test_check_sorts_the_problems_by_path(tmp_path, capsys):
+    touch(tmp_path / "assets/audio/b.wav")
+    entries = [entry("assets/audio/c.wav"), entry("assets/audio/a.wav", licence="")]
+
+    lines = check_lines(tmp_path, entries, capsys)
+
+    assert [line.split(":")[0] for line in lines] == [
+        "assets/audio/a.wav",
+        "assets/audio/a.wav",
+        "assets/audio/b.wav",
+        "assets/audio/c.wav",
+    ]

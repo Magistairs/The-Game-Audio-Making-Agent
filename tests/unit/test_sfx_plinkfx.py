@@ -103,6 +103,52 @@ def test_sound_of_another_source_is_only_replaced_on_request(tmp_path, monkeypat
     assert [e["source"] for e in json.loads(manifest.read_text())["files"]] == ["coin.json", "coin.json"]
 
 
+@pytest.mark.parametrize(
+    "value, written", [("ogg", ["ogg"]), ("wav", ["wav"]), ("both", ["wav", "ogg"])]
+)
+def test_format_writes_measures_and_records_only_its_files(tmp_path, monkeypatch, value, written):
+    fake_tools(monkeypatch, CLEAN)
+    measured = []
+    monkeypatch.setattr(measure, "main", lambda argv: measured.append(Path(argv[0]).suffix[1:]) or 0)
+
+    assert sfx_plinkfx.main([str(tmp_path), "coin", "--category", "impact", "--format", value]) == 0
+
+    assert measured == written
+    assert sorted(path.name for path in (tmp_path / "assets" / "audio").iterdir()) == sorted(
+        f"coin.{suffix}" for suffix in written
+    )
+    entries = json.loads((tmp_path / "audio-licences.json").read_text())["files"]
+    assert [e["path"] for e in entries] == sorted(f"assets/audio/coin.{suffix}" for suffix in written)
+
+
+@pytest.mark.parametrize("value, other", [("ogg", "wav"), ("wav", "ogg")])
+def test_format_leaves_the_other_file(tmp_path, monkeypatch, value, other):
+    fake_tools(monkeypatch, CLEAN)
+    monkeypatch.setattr(measure, "main", lambda argv: 0)
+    (tmp_path / "coin.json").write_text('{"layers":[{}]}')
+    catalogue = [str(tmp_path), "coin", "--category", "impact"]
+    recipe = [str(tmp_path), "coin.json", "--category", "impact"]
+    left = tmp_path / "assets" / "audio" / f"coin.{other}"
+
+    def sources():
+        entries = json.loads((tmp_path / "audio-licences.json").read_text())["files"]
+        return {e["path"].rsplit(".", 1)[1]: e["source"] for e in entries}
+
+    assert sfx_plinkfx.main(catalogue) == 0
+    left.write_bytes(b"earlier")
+
+    assert sfx_plinkfx.main(catalogue + ["--format", value]) == 0
+    assert left.read_bytes() == b"earlier"
+    assert sources() == {"wav": "plinkfx sound coin", "ogg": "plinkfx sound coin"}
+
+    # Another source: only the files to be written are checked.
+    assert sfx_plinkfx.main(recipe + ["--format", value]) == 2
+    (tmp_path / "assets" / "audio" / f"coin.{value}").unlink()
+    assert sfx_plinkfx.main(recipe + ["--format", value]) == 0
+    assert left.read_bytes() == b"earlier"
+    assert sources() == {value: "coin.json", other: "plinkfx sound coin"}
+
+
 def test_recipe_outside_the_project_is_refused(tmp_path, monkeypatch, capsys):
     commands = fake_tools(monkeypatch, CLEAN)
     project = tmp_path / "game"
