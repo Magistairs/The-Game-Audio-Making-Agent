@@ -26,6 +26,10 @@ if the script reports one missing, give the user the install line it prints and 
    `impact` for louder gameplay events. It writes `assets/audio/<name>.wav` and `.ogg` and
    their entries in `audio-licences.json`. A loop sound also gets its seam checked.
 
+   For a sound the game plays many times in a row (footsteps, hits, shots, UI ticks), add
+   `--variants N` (2 to 4): it writes `<name>-1` to `<name>-N` instead, and the game picks one
+   at random each time. If one variant fails, none is written.
+
    Before measuring, the script corrects the render: a gain towards the loudness target
    (maximum momentary loudness, integrated for a loop), held 0.5 dB under the true peak
    limit, then (except for loops) a cut of leading or trailing silence beyond the limit,

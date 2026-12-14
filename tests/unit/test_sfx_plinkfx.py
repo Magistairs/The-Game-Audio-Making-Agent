@@ -66,6 +66,58 @@ def test_pipeline_order_and_failed_measurement(tmp_path, monkeypatch, measured):
         ]
 
 
+def test_variants_are_written_as_takes(tmp_path, monkeypatch):
+    commands = fake_tools(monkeypatch, CLEAN)
+    measured = []
+    monkeypatch.setattr(measure, "main", lambda argv: measured.append(Path(argv[0]).name) or 0)
+
+    assert sfx_plinkfx.main([str(tmp_path), "coin", "--category", "impact", "--variants", "3"]) == 0
+
+    renders = [args for args in commands if args[1] == "render"]
+    assert [args[args.index("--variant") + 1] for args in renders] == ["0", "1", "2"]
+    names = [f"coin-{n}.{suffix}" for n in (1, 2, 3) for suffix in ("ogg", "wav")]
+    assert sorted(measured) == names
+    assert len([args for args in commands if "-af" in args]) == 3  # the gain of each take
+    assert sorted(path.name for path in (tmp_path / "assets" / "audio").iterdir()) == names
+    entries = json.loads((tmp_path / "audio-licences.json").read_text())["files"]
+    assert [(e["path"], e["source"], e["licence"], e["attribution"]) for e in entries] == [
+        (f"assets/audio/{name}", "plinkfx sound coin", "CC0-1.0", "") for name in names
+    ]
+
+
+def test_a_failed_variant_writes_nothing(tmp_path, monkeypatch, capsys):
+    fake_tools(monkeypatch, CLEAN)
+    monkeypatch.setattr(measure, "main", lambda argv: int(Path(argv[0]).stem == "coin-2"))
+
+    assert sfx_plinkfx.main([str(tmp_path), "coin", "--category", "impact", "--variants", "3"]) == 1
+
+    assert "variant coin-2 failed" in capsys.readouterr().out
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_each_variant_name_is_checked_for_overwrite(tmp_path, monkeypatch, capsys):
+    commands = fake_tools(monkeypatch, CLEAN)
+    monkeypatch.setattr(measure, "main", lambda argv: 0)
+    (tmp_path / "coin-2.json").write_text('{"layers":[{}]}')
+    assert sfx_plinkfx.main([str(tmp_path), "coin-2.json", "--category", "impact"]) == 0
+    ran = len(commands)
+
+    assert sfx_plinkfx.main([str(tmp_path), "coin", "--category", "impact", "--variants", "2"]) == 2
+
+    assert "coin-2.json" in capsys.readouterr().err
+    assert len(commands) == ran
+
+
+def test_one_variant_is_a_single_sound(tmp_path, monkeypatch):
+    commands = fake_tools(monkeypatch, CLEAN)
+    monkeypatch.setattr(measure, "main", lambda argv: 0)
+
+    assert sfx_plinkfx.main([str(tmp_path), "coin", "--category", "impact", "--variants", "1"]) == 0
+
+    assert not any("--variant" in args for args in commands)
+    assert sorted(path.name for path in (tmp_path / "assets" / "audio").iterdir()) == ["coin.ogg", "coin.wav"]
+
+
 def test_recipe_of_the_project(tmp_path, monkeypatch):
     commands = fake_tools(monkeypatch, CLEAN)
     monkeypatch.setattr(measure, "main", lambda argv: 0)
@@ -202,7 +254,7 @@ def test_node_is_checked_before_plinkfx(tmp_path, monkeypatch, capsys):
     assert commands == [[str(plinkfx / "plinkfx"), "list"]]
 
 
-@pytest.mark.parametrize("argv", [[], ["project"],["project", "coin"], ["--list", "--category", "ui"], ["--list", "Bad;name"]])
+@pytest.mark.parametrize("argv", [[], ["project"],["project", "coin"], ["--list", "--category", "ui"], ["--list", "Bad;name"], ["project", "coin", "--category", "ui", "--variants", "5"]])
 def test_arguments_rejected(tmp_path, argv):
     with pytest.raises(SystemExit) as exit:
         sfx_plinkfx.main(argv)
