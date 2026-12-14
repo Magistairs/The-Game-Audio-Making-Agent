@@ -156,8 +156,9 @@ Plus one shared measurement tool used by every process. SFX synthesis is not reb
   ([licence-manifest.md](../licence-manifest.md)).
 - **Rebuild** (`scripts/rebuild.py`): renders every sound effect and music loop of the manifest
   again from its recorded source, and reports each file as `same` (same bytes), `changed` or
-  `skipped`, then replaces the changed ones. `--check` changes nothing and fails on a file that
-  would change or is skipped; `--only` limits the run. Adaptive music sets are not rebuilt
+  `skipped`, then replaces the changed ones. `--check` changes nothing; `--only` limits the run.
+  A file that changes or fails to render fails the run, one that cannot be rebuilt does not.
+  Adaptive music sets are not rebuilt
   ([licence-manifest.md](../licence-manifest.md#rebuilding)).
 - **Audio direction** (`scripts/direction.py`, format in
   [audio-direction.md](../audio-direction.md)): a project records each music style once in

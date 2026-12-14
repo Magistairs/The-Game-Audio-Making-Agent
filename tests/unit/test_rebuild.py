@@ -47,7 +47,7 @@ def test_check_changes_nothing_and_a_run_replaces_the_changed_file(tmp_path, mon
     assert snapshot(tmp_path) == before
     assert capsys.readouterr().out.startswith("assets/audio/coin.ogg: changed (before: duration 1.000 s")
 
-    assert rebuild.main([str(tmp_path)]) == 0
+    assert rebuild.main([str(tmp_path)]) == 1
     assert sound.read_bytes() == b"new"
     capsys.readouterr()
     assert rebuild.main([str(tmp_path), "--check"]) == 0
@@ -61,7 +61,8 @@ def test_an_entry_missing_a_key_is_skipped_and_only_limits_the_run(tmp_path, mon
     add_sound(tmp_path, "no-source.ogg", source="")
     licences.add(tmp_path, "assets/audio/loop.ogg", "music", "song.py", "MIT", category="music")
 
-    assert rebuild.main([str(tmp_path), "--check"]) == 1
+    # Unchanged and skipped files only: nothing to report in the exit code.
+    assert rebuild.main([str(tmp_path), "--check"]) == 0
     assert capsys.readouterr().out.splitlines() == [
         "assets/audio/coin-2.ogg: same",
         "assets/audio/loop.ogg: skipped: no soundfonts",
@@ -73,3 +74,9 @@ def test_an_entry_missing_a_key_is_skipped_and_only_limits_the_run(tmp_path, mon
     assert rebuild.main([str(tmp_path), "--check", "--only", "*/coin-*"]) == 0
     assert capsys.readouterr().out == "assets/audio/coin-2.ogg: same\n"
     assert rebuild.main([str(tmp_path), "--only", "assets/audio/gone.ogg"]) == 2
+    capsys.readouterr()
+
+    # A file that fails to render does count.
+    monkeypatch.setattr(sfx_plinkfx, "make", lambda *args, **kwargs: 1)
+    assert rebuild.main([str(tmp_path)]) == 1
+    assert "assets/audio/coin-2.ogg: skipped: the render has a defect" in capsys.readouterr().out

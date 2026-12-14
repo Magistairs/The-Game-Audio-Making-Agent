@@ -1,8 +1,8 @@
 """Render every sound of a project again from its recorded source, or report which would change.
 
 One line per file: same, changed (measured values before and after) or skipped: <reason>.
-Exit code: 0 every file is same or changed, 1 a file is skipped (with --check: skipped or
-changed), 2 the project could not be read or --only matches nothing.
+Exit code, with or without --check: 1 a file changes or fails to render, 2 the project could
+not be read or --only matches nothing, else 0 (a file that cannot be rebuilt does not count).
 """
 
 import argparse
@@ -25,7 +25,11 @@ SHOWN = ("duration", "true peak")
 
 
 class Skipped(Exception):
-    pass
+    """An entry that cannot be rebuilt: listed, but not counted in the exit code."""
+
+
+class Failed(Exception):
+    """A render that fails."""
 
 
 def required(entry, key):
@@ -97,11 +101,11 @@ def render(root, entry, folder):
             else:
                 file = render_song(root, entry, source, folder)
     except (tools.MissingTool, ImportError, ValueError, OSError, KeyError, TypeError) as error:
-        raise Skipped(str(error)) from error
+        raise Failed(str(error)) from error
     if file is None:
         lines = output.getvalue().splitlines()
         failures = [line for line in lines if line.startswith("FAIL")] or lines
-        raise Skipped(f"the render has a defect: {'; '.join(failures)}")
+        raise Failed(f"the render has a defect: {'; '.join(failures)}")
     rendered = licences.load(folder)
     if len(rendered) > 1:
         raise Skipped("adaptive music sets are not rebuilt")
@@ -156,7 +160,7 @@ def main(argv=None):
     parser.add_argument("project", help="folder of the game project")
     parser.add_argument(
         "--check", action="store_true",
-        help="change nothing; exit 1 when a file would change or cannot be rendered",
+        help="change nothing; exit 1 when a file would change or fails to render",
     )
     parser.add_argument(
         "--only", metavar="PATTERN",
@@ -186,10 +190,10 @@ def main(argv=None):
     for entry in entries:
         try:
             line = rebuild(root, entry, args.check)
-            failed = failed or (args.check and line != "same")
-        except (Skipped, OSError) as error:
+            failed = failed or line != "same"
+        except (Skipped, Failed, OSError) as error:
             line = f"skipped: {' '.join(str(error).split())}"
-            failed = True
+            failed = failed or not isinstance(error, Skipped)
         print(f"{entry['path']}: {line}", flush=True)
     return 1 if failed else 0
 

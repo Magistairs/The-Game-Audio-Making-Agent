@@ -114,9 +114,13 @@ It prints one line per file:
 - `skipped: <reason>`: the file and its entry are left alone.
 
 `--only` takes a `path` of the manifest, or a pattern with `*` and `?` (quote it). `--check`
-renders to a temporary folder, changes nothing in the project and exits 1 when a file would
-change or is skipped. Without it, the exit code is 1 when a file is skipped. Both exit 2 when
-the manifest is missing or broken, or when `--only` matches nothing.
+renders to a temporary folder and changes nothing in the project.
+
+With or without `--check`, it exits 1 only when a file changes (with `--check`: would change) or
+fails to render (a missing tool, SoundFont or source file, or a defect in the result): a failed
+file is listed as `skipped: <reason>`. A file it cannot rebuild (a missing key, an adaptive set,
+a sound from a third-party pack) is listed the same way but does not count. It exits 2 when the
+manifest is missing or broken, or when `--only` matches nothing, and 0 otherwise.
 
 Bytes can also differ between two machines with other versions of FluidSynth, ffmpeg or the
 SoundFont: `changed` does not mean the sound is audibly different. Listen before committing.
