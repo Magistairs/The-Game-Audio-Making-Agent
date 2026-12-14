@@ -190,6 +190,9 @@ python3 scripts/render_music.py <project> <song.py> --soundfont <file.sf2> -o <l
 
 # Measure a file; fails on a technical defect (targets in scripts/measure_targets.json)
 python3 scripts/measure.py <file> --category ui|impact|music [--loop]
+# --describe adds the attack, ring time, spectral centre and band shares of a sound effect
+# (docs/describe.md)
+python3 scripts/measure.py <file> --category ui|impact --describe
 
 # Check that every audio file and SoundFont of a project has a licence entry
 python3 scripts/licences.py check <project>
