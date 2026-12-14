@@ -166,6 +166,18 @@ Plus one shared measurement tool used by every process. SFX synthesis is not reb
   ([licence-manifest.md](../licence-manifest.md)). `credits` prints the unique, sorted credit
   lines (`<attribution> (<licence>)`) the game owes for its audio files and their SoundFonts,
   or writes them to a file with `--output`; it exits 1 on a file or SoundFont without an entry.
+- **Rebuild** (`scripts/rebuild.py`, see
+  [licence-manifest.md](../licence-manifest.md#rebuilding)): renders every `sfx` and `music`
+  entry of a project's manifest again from its recorded source, with the script that made it,
+  and prints one line per file: `same`, `changed` (duration, true peak and loudness before and
+  after) or `skipped: <reason>`. Without `--check` it replaces a changed file and updates its
+  entry; with `--check` it renders to a temporary folder and changes nothing. `--only` takes a
+  manifest path or a `*`/`?` pattern. An entry missing a needed key (`source`, `category`, one
+  licensed SoundFont for music) is skipped, never guessed; adaptive music (a song with layers or
+  variants, and the loops of a track set) and third-party sounds are skipped too. It exits 1 on
+  a render failure (and, with `--check`, on a file that would change), 2 on a missing or broken
+  manifest or an `--only` that matches nothing. `changed` is a byte difference, not a verdict on
+  the sound (anti-pillar 1). The README documents it; no skill calls it yet.
 - **Audio direction** (`scripts/direction.py`, format in
   [audio-direction.md](../audio-direction.md)): a project records each music style once in
   `audio/audio-direction.json` (SoundFont, instruments, and per mood a tempo range and a key),
@@ -211,6 +223,21 @@ Plus one shared measurement tool used by every process. SFX synthesis is not reb
   [score-format.md](../score-format.md#variants)): the tempo factor and the transposed variant
   above, combinable. `render_music.py` renders each as its own loop,
   `<output name>-<variant>.ogg`, without layers.
+- **Track sets** (`SET` in a file of its own, read by `scripts/render_music.py`): for a game
+  that switches between tracks on a bar line. `SET` holds `tempo`, `tracks` (`{track name: song
+  file}`, relative to the set file) and optionally `metre` (4/4 by default), `key` (left out for
+  a key per track) and `switch_bars` (a switch point every that many bars, 1 by default). Before
+  anything is rendered, a track whose tempo, metre or key differs from the set, whose loop is
+  not a whole number of bars, or that declares `LAYERS` or `VARIANTS` is refused. Each track is
+  rendered and measured as a full `music` loop, `<output name>-<track>.ogg`, and recorded in the
+  licence manifest; only if all of them pass, `-o` (a `.json` file) receives the set manifest:
+  `sample_rate` and, per track, `file`, `loop_samples`, `tempo` and `switch_points` (samples from
+  the loop start, each rounded on its own). It ships no switching logic (anti-pillar 2). No
+  skill calls it yet, and neither [score-format.md](../score-format.md) nor the README describes
+  `SET`.
+- **Metre** (`metre` in a song, for example `(3, 4)`, 4/4 when absent): `score.py` checks it,
+  `lint_score.py` uses it for the length of a bar, and track sets use it for their bar grid. It
+  is not written into the MIDI file.
 
 **Music process.** Claude writes the song as code. The code is rendered to MIDI, then each
 instrument is rendered through a soundfont, and a script mixes the stems and exports the
