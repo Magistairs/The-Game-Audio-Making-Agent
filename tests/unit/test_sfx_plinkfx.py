@@ -35,7 +35,7 @@ def fake_tools(monkeypatch, measured, loop=False):
 
     monkeypatch.setattr(tools, "require", lambda name: name)
     monkeypatch.setattr(subprocess, "run", command)
-    monkeypatch.setattr(measure, "measure", lambda path, loop, targets: (dict(measured), False))
+    monkeypatch.setattr(measure, "measure", lambda *args: (dict(measured), False))
     return commands
 
 
