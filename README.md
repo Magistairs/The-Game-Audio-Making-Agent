@@ -197,7 +197,7 @@ python3 scripts/licences.py check <project>
 
 ## Licences
 
-The plugin is source-available: you may use and modify it, not redistribute it. See the [licence](LICENSE).
+The plugin is under [Apache 2.0 with the Commons Clause](LICENSE): you may use, modify and share it, not sell it or a modified version, as a product or as a hosted or paid service. It is not open source.
 
 The licence of the audio you make depends on the process: plinkfx sounds are CC0, and music
 takes the licence of the SoundFont it was rendered with. Some SoundFonts restrict the use of
