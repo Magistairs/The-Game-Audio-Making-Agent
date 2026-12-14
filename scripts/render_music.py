@@ -126,13 +126,22 @@ def render(project, song, soundfont, output):
     path = project / song
     if not path.exists():
         raise ValueError(f"{path}: no such song file (relative paths start at the project folder)")
-    try:  # the song is trusted code (docs/score-format.md): it can fail in any way
+    # The song is trusted code (docs/score-format.md): it can fail in any way.
+    unloadable = f"{song}: cannot load the song"
+    try:
         module = runpy.run_path(str(path))
-        midi = score.render(module["SONG"])
         gains = dict(module.get("MIX", {}))
         layers = {name: list(part) for name, part in module.get("LAYERS", {}).items()}
     except Exception as error:
-        raise ValueError(f"{song}: cannot load the song ({error!r})") from error
+        raise ValueError(f"{unloadable} ({error!r})") from error
+    if "SONG" not in module:
+        raise ValueError(f"{song}: defines no SONG")
+    try:
+        midi = score.render(module["SONG"])
+    except ValueError as error:
+        raise ValueError(f"{song}: {error}") from error
+    except Exception as error:
+        raise ValueError(f"{unloadable} ({error!r})") from error
     instruments = [track.name for track in midi.tracks]
     unknown = gains.keys() - set(instruments)
     if unknown:

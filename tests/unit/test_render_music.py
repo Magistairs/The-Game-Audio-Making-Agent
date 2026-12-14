@@ -212,6 +212,24 @@ def test_missing_song_names_the_full_path(tmp_path, capsys, commands):
     assert f"{tmp_path / 'audio/missing.py'}: no such song file" in capsys.readouterr().err
 
 
+@pytest.mark.parametrize(
+    "source, message",
+    [
+        ("SONG = []", "song.py: SONG must be a dictionary, not list"),
+        ("TUNE = {}", "song.py: defines no SONG"),
+        ("SONG = missing", "song.py: cannot load the song (NameError("),
+    ],
+)
+def test_a_bad_song_is_reported_with_its_sentence(tmp_path, capsys, commands, source, message):
+    licences.add(tmp_path, "font.sf2", "soundfont", "a package", "MIT")
+    (tmp_path / "song.py").write_text(source, encoding="utf-8")
+
+    assert render_music.main([".", *ARGS]) == 2
+
+    assert capsys.readouterr().err.startswith(message)
+    assert commands == ([], [])
+
+
 @pytest.mark.parametrize("licence", [None, " "])
 def test_stops_without_a_soundfont_licence(tmp_path, capsys, commands, licence):
     if licence:
