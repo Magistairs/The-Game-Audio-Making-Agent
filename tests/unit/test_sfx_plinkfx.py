@@ -60,9 +60,9 @@ def test_pipeline_order_and_failed_measurement(tmp_path, monkeypatch, measured):
         assert checked == [(".wav", 4), (".ogg", 4)]
         assert outputs == ["audio-licences.json", "coin.ogg", "coin.wav"]
         entries = json.loads((tmp_path / "audio-licences.json").read_text())["files"]
-        assert [(e["path"], e["licence"]) for e in entries] == [
-            ("assets/audio/coin.ogg", "CC0-1.0"),
-            ("assets/audio/coin.wav", "CC0-1.0"),
+        assert [(e["path"], e["licence"], e["category"], e.get("loop")) for e in entries] == [
+            ("assets/audio/coin.ogg", "CC0-1.0", "impact", None),
+            ("assets/audio/coin.wav", "CC0-1.0", "impact", None),
         ]
 
 
@@ -234,6 +234,7 @@ def test_gain_and_trim_before_the_ogg(tmp_path, monkeypatch, loop):
     # A loop is levelled on its integrated loudness, another effect on its maximum momentary loudness.
     assert filters == (["volume=3.00dB"] if loop else ["volume=2.50dB", trim])
     assert "libvorbis" in commands[-1]
+    assert [e.get("loop", False) for e in json.loads((tmp_path / "audio-licences.json").read_text())["files"]] == [loop] * 2
 
 
 def test_peak_limit_blocks_the_target(tmp_path, monkeypatch, capsys):
