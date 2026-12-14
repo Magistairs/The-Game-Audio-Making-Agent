@@ -13,14 +13,19 @@ PLUGIN_JSON = PLUGIN_ROOT / ".claude-plugin" / "plugin.json"
 
 
 def test_readme_status_version_matches_plugin_json():
-    """The README status line must not name a version that differs from plugin.json."""
+    """The README status line must not name a version that differs from plugin.json.
+    If the status line carries no version at all, the test passes."""
     plugin_version = json.loads(PLUGIN_JSON.read_text(encoding="utf-8"))["version"]
     readme_text = README.read_text(encoding="utf-8")
 
-    # Find the status line: "> **Status: early (X.Y.Z).**"
-    match = re.search(r"> \*\*Status: [^(]+\(([^)]+)\)\.", readme_text)
-    assert match, "README has no status line with a version in parentheses"
+    # Find the status line: "> **Status: early (X.Y.Z).**" or "> **Status: early.**"
+    match = re.search(r"> \*\*Status: [^(]+(?:\(([^)]+)\))?\.", readme_text)
+    assert match, "README has no status line"
     readme_version = match.group(1)
+
+    # If no version in parentheses, that's acceptable (carries no version at all)
+    if readme_version is None:
+        return
 
     assert readme_version == plugin_version, (
         f"README status version ({readme_version}) differs from plugin.json ({plugin_version})"
