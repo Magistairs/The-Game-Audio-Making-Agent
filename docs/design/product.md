@@ -311,6 +311,9 @@ Decisions (2026-12-13):
 - **Variants:** the existing tempo factor, plus a transposed variant (a whole number of
   semitones, drums untouched). Other variants (re-orchestrated, stingers, transitions) stay
   out.
+- **Track sets** (2026-12-14): a mode of `music-adaptive`, not a process of its own. Game
+  music almost always needs clean hand-overs between tracks, so the set's tracks share a bar
+  grid and switch points. Menu music is the exception and stays with `music-soundfont`.
 
 Out: the process picker (entry skill), the processing of recordings or tracks, BYOK
 generation, the Reaper back-end, and any runtime cross-fading or playback logic for the game

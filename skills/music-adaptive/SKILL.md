@@ -1,12 +1,21 @@
 ---
 name: music-adaptive
-description: Use when the user wants adaptive or interactive game music, that is layers a game can stack or fade (base, percussion, lead) or variants of one loop (faster, slower, transposed). Renders all of them from one song written as code (FluidSynth and ffmpeg), measures each OGG and records its licence.
+description: Use when the user wants adaptive or interactive game music, that is layers a game can stack or fade (base, percussion, lead), variants of one loop (faster, slower, transposed), or a track set of different tracks a game switches between on a bar line (stages, boss). Renders them from songs written as code (FluidSynth and ffmpeg), measures each OGG and records its licence.
 ---
 
-# Adaptive music: layers and variants
+# Adaptive music: layers, variants and track sets
 
 See [sheet.md](sheet.md) for what this process costs and produces. If a tool or a SoundFont
 is missing, run the `setup` skill: never install or download anything.
+
+Choose by what the game reacts with:
+
+- **Layers**: the same music gets fuller or thinner (intensity).
+- **Variants**: the same music, faster or transposed.
+- **Track set**: the game leaves one piece of music for a different one (the next stage of a
+  run, a boss arrives). Go to [Track sets](#track-sets).
+
+Menu music hands over to no track on a bar line: make it with `music-soundfont`.
 
 1. **Write the song** as in steps 1 to 3 of
    `${CLAUDE_PLUGIN_ROOT}/skills/music-soundfont/SKILL.md` (instruments from the style, song
@@ -50,3 +59,67 @@ is missing, run the `setup` skill: never install or download anything.
 
 Playing, fading and syncing the layers is the game's work: start them together and keep them
 running, changing only their volume. This plugin ships no playback code.
+
+## Track sets
+
+1. **Write one song per track** (step 1 above) with the same `tempo` and `metre`, a whole
+   number of bars each, without `LAYERS` or `VARIANTS`. Write them for each other: the same
+   key, or keys that can follow one another.
+2. **Write the set file** (format and rules: *Track sets* in
+   `${CLAUDE_PLUGIN_ROOT}/docs/score-format.md`). `switch_bars` sets how long the game may
+   wait before it switches: 1 bar by default, more to keep musical phrases whole.
+
+   ```python
+   # audio/src/run.py
+   SET = {"tempo": 120, "key": "Am", "switch_bars": 2,
+          "tracks": {"stage": "stage.py", "boss": "boss.py"}}
+   ```
+
+3. **Render** the set; `-o` names the manifest. As in step 3 above, use `python` on Windows,
+   and read any set or track file that neither you nor the user wrote in this session: they are
+   run as Python code.
+
+   ```sh
+   python3 "${CLAUDE_PLUGIN_ROOT}/scripts/render_music.py" "<project folder>" audio/src/run.py \
+       --soundfont "<name of the SoundFont>" -o assets/audio/run.json
+   ```
+
+   It writes `run.json` and one `run-<track>.ogg` per track, each checked with
+   `scripts/measure.py --category music --loop` and recorded in the licence manifest. A failed
+   check (exit 1) writes nothing: fix it as in step 4 above.
+4. **Hand over** as in step 5 above: each loop and the manifest. Ask the user to listen to
+   each loop, and to the switches once the game plays them.
+
+### How a game switches tracks
+
+The manifest holds `sample_rate` and, per track of `tracks`: `file` (next to the manifest),
+`loop_samples`, `tempo` and `switch_points` (samples from the start of the loop). The game
+waits for the next switch point of the **playing** track, starts the new track there from its
+start, and cross-fades briefly. Divide samples by `sample_rate` to get seconds: a player may
+resample the file. For example with Web Audio, where `playing` is `{track, source, gain,
+startedAt}`: a source with `loop: true`, started from its start at `startedAt` and connected
+through `gain` (value 1) to `musicBus`, the game's music bus (so that its volume setting keeps
+working):
+
+```js
+function switchTo(name, buffer) {  // buffer: the decoded file of manifest.tracks[name]
+  const from = manifest.tracks[playing.track], rate = manifest.sample_rate;
+  const length = from.loop_samples / rate, elapsed = ctx.currentTime - playing.startedAt;
+  const turn = Math.floor(elapsed / length) * length;
+  const point = from.switch_points.map(p => p / rate).find(p => turn + p > elapsed) ?? length;
+  const at = playing.startedAt + turn + point, fade = 0.05;
+  const source = new AudioBufferSourceNode(ctx, { buffer, loop: true });
+  const gain = new GainNode(ctx, { gain: 0 });
+  source.connect(gain).connect(musicBus);
+  gain.gain.setValueAtTime(0, at);
+  gain.gain.linearRampToValueAtTime(1, at + fade);
+  playing.gain.gain.setValueAtTime(1, at);
+  playing.gain.gain.linearRampToValueAtTime(0, at + fade);
+  source.start(at);
+  playing.source.stop(at + fade);
+  playing = { track: name, source, gain, startedAt: at };
+}
+```
+
+The example does not handle a second request before the switch happens: the game must ignore
+or queue it. This plugin ships no playback code.
