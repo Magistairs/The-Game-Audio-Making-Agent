@@ -189,6 +189,9 @@ def render(project, song, soundfont, output):
             licence["licence"],
             licence.get("attribution", ""),
             [soundfont],
+            # A layer is quieter than the mix by design: no category, so no loudness target.
+            category="music" if file == output else None,
+            loop=True,
         )
     return 0
 

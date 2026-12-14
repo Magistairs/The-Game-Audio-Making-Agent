@@ -91,6 +91,8 @@ def test_commands_and_outputs(monkeypatch, tmp_path, commands, measured):
             "licence": "MIT",
             "attribution": "Someone",
             "soundfonts": ["font.sf2"],
+            "category": "music",
+            "loop": True,
         }
 
 
@@ -152,8 +154,10 @@ def test_the_layers_sum_back_to_the_full_loop(monkeypatch, tmp_path):
     assert render_music.main([str(tmp_path), *ARGS]) == 0
 
     names = ["loop.ogg", "loop-base.ogg", "loop-lead.ogg"]
-    entries = {e["path"] for e in licences.load(tmp_path)}
-    assert entries == {"font.sf2", *(f"assets/audio/{name}" for name in names)}
+    entries = {e["path"]: e.get("category") for e in licences.load(tmp_path)}
+    # The layers have no loudness target, so measure.py --all leaves them out.
+    assert entries == {"font.sf2": None, **{f"assets/audio/{name}": None for name in names},
+                       "assets/audio/loop.ogg": "music"}
     full, *layers = (decode(tmp_path / "assets/audio" / name) for name in names)
     assert [len(samples) for samples in (full, *layers)] == [96000] * 3  # mono: one loop each
     errors = [abs(sum(parts) - whole) for whole, *parts in zip(full, *layers)]

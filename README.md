@@ -191,6 +191,9 @@ python3 scripts/render_music.py <project> <song.py> --soundfont <file.sf2> -o <l
 # Measure a file; fails on a technical defect (targets in scripts/measure_targets.json)
 python3 scripts/measure.py <file> --category ui|impact|music [--loop]
 
+# Measure every sound of a project's manifest and name those that stand out in their category
+python3 scripts/measure.py --all <project>
+
 # Check that every audio file and SoundFont of a project has a licence entry
 python3 scripts/licences.py check <project>
 ```

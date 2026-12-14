@@ -126,7 +126,9 @@ Plus one shared measurement tool used by every process. SFX synthesis is not reb
   `music` -18 LUFS; not checked under 400 ms), leading or trailing silence below -60 dBFS
   longer than the category limit (0.1 s for SFX, 0.5 s for music), or a clicking loop seam.
   Duration is reported, not checked. A layer is measured with no category target: true peak,
-  loop seam, and a refusal when the whole file is silent.
+  loop seam, and a refusal when the whole file is silent. `--all <project>` measures again every
+  manifest entry that has a category, and names the files more than 2 LU from the median of
+  their category as outliers.
 - **Score as code** (`scripts/score.py`, format in [score-format.md](../score-format.md)): a
   Python `SONG` dictionary becomes a type 1 MIDI file, one track per instrument, with a
   General MIDI drum kit on channel 10, velocity per instrument and per note, and two variants
@@ -136,7 +138,8 @@ Plus one shared measurement tool used by every process. SFX synthesis is not reb
   instrument or section list, an unknown section in the form) gives one sentence,
   `<file>: <message>`, and exit code 2, in `score.py` and `render_music.py` alike. This is the
   first step of the music process.
-- **Licence manifest** (`scripts/licences.py`): `add` and `check`.
+- **Licence manifest** (`scripts/licences.py`): `add` and `check`. It also records each sound's
+  category and whether it loops, for `measure.py --all`.
 - **Setup** (`skills/setup`, `scripts/setup_check.py`): see *First use*.
 - **Hand-over** (both process skills): the output OGG is given as a Markdown link to its
   absolute `file://` path (a bare URL is often not clickable in a terminal) and, in an
