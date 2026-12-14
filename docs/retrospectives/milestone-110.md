@@ -1,7 +1,6 @@
 # Retrospective: milestone #110 (M2, adaptive music)
 
-Scope: aligned layers and variants rendered from one score, plus the tooling merged alongside
-(measurement, sound picture, score lint, licence credits). Written by the improver at the gate.
+Scope: aligned layers and variants from one score, plus measurement, picture, lint and credits.
 
 ## What worked
 
