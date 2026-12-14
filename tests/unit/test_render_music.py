@@ -467,13 +467,16 @@ def test_an_omitted_soundfont_needs_exactly_one_entry(tmp_path, capsys, commands
     assert commands == ([], [])
 
 
-@pytest.mark.parametrize("licence", [None, " "])
-def test_stops_without_a_soundfont_licence(tmp_path, capsys, commands, licence):
+@pytest.mark.parametrize("licence, manifest", [(None, None), (" ", None), (None, "{}"), (None, '{"files": [1]}')])
+def test_stops_without_a_soundfont_licence(tmp_path, capsys, commands, licence, manifest):
     if licence:
         licences.add(tmp_path, "font.sf2", "soundfont", "a package", licence)
+    if manifest:
+        (tmp_path / licences.MANIFEST).write_text(manifest, encoding="utf-8")
 
     assert render_music.main([".", *ARGS]) == 2
 
-    assert "font.sf2: no licence entry" in capsys.readouterr().err
+    (line,) = capsys.readouterr().err.splitlines()
+    assert line.startswith(f"{licences.MANIFEST}: " if manifest else "font.sf2: no licence entry")
     assert commands == ([], [])
     assert not (tmp_path / "assets").exists()

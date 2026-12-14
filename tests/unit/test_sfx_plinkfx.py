@@ -51,9 +51,10 @@ def test_pipeline_order_and_failed_measurement(tmp_path, monkeypatch, measured):
 
     monkeypatch.setattr(measure, "main", measurement)
 
-    code = sfx_plinkfx.main([str(tmp_path), "coin", "--category", "impact"])
+    code = sfx_plinkfx.main([str(tmp_path), "coin", "--category", "impact", "--variants", "1"])
 
     assert [args[0] for args in commands] == ["plinkfx", "plinkfx", "ffmpeg", "ffmpeg"]
+    assert not any("--variant" in args for args in commands)  # one variant is a single sound
     outputs = sorted(path.name for path in tmp_path.rglob("*") if path.is_file())
     assert code == measured
     if measured:
@@ -112,16 +113,6 @@ def test_each_variant_name_is_checked_for_overwrite(tmp_path, monkeypatch, capsy
     assert len(commands) == ran
 
 
-def test_one_variant_is_a_single_sound(tmp_path, monkeypatch):
-    commands = fake_tools(monkeypatch, CLEAN)
-    monkeypatch.setattr(measure, "main", lambda argv: 0)
-
-    assert sfx_plinkfx.main([str(tmp_path), "coin", "--category", "impact", "--variants", "1"]) == 0
-
-    assert not any("--variant" in args for args in commands)
-    assert sorted(path.name for path in (tmp_path / "assets" / "audio").iterdir()) == ["coin.ogg", "coin.wav"]
-
-
 def test_recipe_of_the_project(tmp_path, monkeypatch):
     commands = fake_tools(monkeypatch, CLEAN)
     monkeypatch.setattr(measure, "main", lambda argv: 0)
@@ -157,6 +148,12 @@ def test_sound_of_another_source_is_only_replaced_on_request(tmp_path, monkeypat
 
     assert sfx_plinkfx.main(recipe + ["--replace"]) == 0
     assert [e["source"] for e in json.loads(manifest.read_text())["files"]] == ["coin.json", "coin.json"]
+
+    for text in ("{}", '{"files": [1]}'):
+        manifest.write_text(text)
+        assert sfx_plinkfx.main(catalogue) == 2
+        (line,) = capsys.readouterr().err.splitlines()
+        assert line.startswith("audio-licences.json: ")
 
 
 @pytest.mark.parametrize(
