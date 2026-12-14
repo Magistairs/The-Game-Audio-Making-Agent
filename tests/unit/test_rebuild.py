@@ -54,6 +54,18 @@ def test_check_changes_nothing_and_a_run_replaces_the_changed_file(tmp_path, mon
     assert capsys.readouterr().out == "assets/audio/coin.ogg: same\n"
 
 
+def test_a_loop_of_a_track_set_is_skipped(tmp_path, capsys):
+    (tmp_path / "set.py").write_text("SET = {}", encoding="utf-8")
+    (tmp_path / "font.sf2").touch()
+    licences.add(tmp_path, "font.sf2", "soundfont", "a package", "MIT")
+    file = "assets/audio/run-boss.ogg"
+    licences.add(tmp_path, file, "music", "set.py", "MIT", "", ["font.sf2"], "music", True)
+
+    assert rebuild.main([str(tmp_path)]) == 0
+
+    assert capsys.readouterr().out == f"{file}: skipped: adaptive music sets are not rebuilt\n"
+
+
 def test_an_entry_missing_a_key_is_skipped_and_only_limits_the_run(tmp_path, monkeypatch, capsys):
     rendered = fake_render(monkeypatch)
     add_sound(tmp_path, "coin-2.ogg", content=b"new")

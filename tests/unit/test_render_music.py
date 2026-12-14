@@ -4,6 +4,7 @@ The layer sum test alone runs the real ffmpeg.
 """
 
 import array
+import json
 import math
 import threading
 import time
@@ -386,6 +387,99 @@ def test_a_bad_song_is_reported_with_its_sentence(tmp_path, capsys, commands, so
 
     assert capsys.readouterr().err.startswith(message)
     assert commands == ([], [])
+
+
+def track_song(bars, tempo=130, key="C", metre=None, extra_beats=0):
+    """A track of a set: whole notes over `bars` bars of 4/4, plus `extra_beats`."""
+    pattern = [("C5", 4)] * bars + ([("C5", extra_beats)] if extra_beats else [])
+    song = {"tempo": tempo, "key": key, "instruments": {"lead": 73}}
+    song |= {"sections": {"a": {"lead": pattern}}, "form": ["a"]}
+    if metre:
+        song["metre"] = metre
+    return f"SONG = {song!r}\n"
+
+
+def write_set(folder, tracks, **declared):
+    """Write set.py and its tracks, one song file each, in `folder`."""
+    folder.mkdir(exist_ok=True)
+    for name, source in tracks.items():
+        (folder / f"{name}.py").write_text(source, encoding="utf-8")
+    declared = {"tempo": 130, "tracks": {n: f"{n}.py" for n in tracks}} | declared
+    (folder / "set.py").write_text(f"SET = {declared!r}\n", encoding="utf-8")
+
+
+SET_ARGS = ["audio/set.py", "--soundfont", "font.sf2", "-o", "assets/audio/run.json"]
+
+
+@pytest.mark.parametrize("every", [None, 2])
+def test_a_track_set_gives_one_loop_per_track_and_a_manifest_on_the_bar_grid(
+    monkeypatch, tmp_path, commands, every
+):
+    licences.add(tmp_path, "font.sf2", "soundfont", "a package", "MIT")
+    tracks = {"stage": track_song(2), "boss": track_song(3, key="Am")}  # a key per track
+    write_set(tmp_path / "audio", tracks, **({"switch_bars": every} if every else {}))
+    checked = []
+    monkeypatch.setattr(render_music.measure, "main", lambda argv: checked.append(argv) or 0)
+
+    assert render_music.main([".", *SET_ARGS]) == 0
+
+    assert [argv[1:] for argv in checked] == [["--category", "music", "--loop"]] * 2
+    manifest = json.loads((tmp_path / "assets/audio/run.json").read_text(encoding="utf-8"))
+    assert manifest["sample_rate"] == 48000
+    bar = 4 * 461538 / 1e6 * 48000  # 4 beats of 130 BPM as MIDI stores it: not whole samples
+    points = {"stage": [0, 88615], "boss": [0, 88615, 177231]}
+    if every:
+        points = {"stage": [0], "boss": [0, 177231]}
+    lengths = {"stage": 177231, "boss": 265846}
+    assert manifest["tracks"] == {
+        name: {
+            "file": f"run-{name}.ogg",
+            "loop_samples": lengths[name],
+            "tempo": 130,
+            "switch_points": points[name],
+        }
+        for name in tracks
+    }
+    ran, _ = commands
+    graphs = [c[c.index("-filter_complex") + 1] for c in ran if "-filter_complex" in c]
+    for graph, length in zip(graphs, lengths.values()):
+        assert f"atrim=end_sample={length}" in graph  # the manifest says what was cut
+    every_point = [p for track in manifest["tracks"].values() for p in track["switch_points"]]
+    for position in every_point + [t["loop_samples"] for t in manifest["tracks"].values()]:
+        assert abs(position - round(position / bar) * bar) <= 0.5  # a bar line of the grid
+
+    files = [f"assets/audio/run-{name}.ogg" for name in tracks]
+    assert all((tmp_path / file).is_file() for file in files)
+    entries = {e["path"]: e for e in licences.load(tmp_path)}
+    assert entries.keys() == {"font.sf2", *files}
+    assert all(entries[file]["soundfonts"] == ["font.sf2"] for file in files)
+    assert all(entries[file]["source"] == "audio/set.py" for file in files)
+    assert licences.check(tmp_path) == []
+
+
+@pytest.mark.parametrize(
+    "boss, declared, message",
+    [
+        (track_song(2, tempo=140), {}, "track 'boss': tempo is 140, the set says 130"),
+        (track_song(2, metre=(3, 4)), {}, "track 'boss': metre is 3/4, the set says 4/4"),
+        (track_song(2, extra_beats=2), {}, "track 'boss': bar length: the loop lasts 10 beats"),
+        (track_song(2, key="Am"), {"key": "C"}, "track 'boss': key is 'Am', the set says 'C'"),
+        (track_song(2) + "LAYERS = {'a': ['lead']}", {}, "track 'boss': LAYERS"),
+        (track_song(2), {"switch_bar": 2}, "SET: unknown keys ['switch_bar']"),
+    ],
+)
+def test_a_set_that_disagrees_is_refused_before_anything_is_written(
+    tmp_path, capsys, commands, boss, declared, message
+):
+    licences.add(tmp_path, "font.sf2", "soundfont", "a package", "MIT")
+    write_set(tmp_path / "audio", {"stage": track_song(2), "boss": boss}, **declared)
+
+    assert render_music.main([".", *SET_ARGS]) == 2
+
+    (line,) = capsys.readouterr().err.splitlines()
+    assert line.startswith(f"audio/set.py: {message}")
+    assert commands == ([], [])
+    assert not (tmp_path / "assets").exists()
 
 
 @pytest.fixture
