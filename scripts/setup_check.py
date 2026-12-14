@@ -87,7 +87,7 @@ def main(argv=None):
     soundfonts = installed_soundfonts(project)
     # A broken manifest must not hide the state of the tools.
     try:
-        licensed = {e["path"] for e in licences.load(project) if e.get("kind") == "soundfont" and licences.has_licence(e)}
+        licensed = {e["path"] for e in licences.licensed_soundfonts(project)}
     except ValueError as error:
         print(f"{project / licences.MANIFEST}: cannot be read ({error}), fix it first")
         licensed = set()
