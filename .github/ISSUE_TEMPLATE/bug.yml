@@ -1,0 +1,69 @@
+name: Bug report
+description: Something does not work as it should.
+body:
+  - type: markdown
+    attributes:
+      value: "A security problem? Do not report it here: see [SECURITY.md](https://github.com/Magistairs/The-Game-Making-Agent-Audio/blob/main/SECURITY.md)."
+  - type: input
+    id: skill
+    attributes:
+      label: Skill used
+      description: "setup, sfx-plinkfx, music-soundfont, or none."
+    validations:
+      required: true
+  - type: textarea
+    id: command
+    attributes:
+      label: Command run
+      description: The command that was run, or what you asked Claude.
+      render: shell
+    validations:
+      required: true
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened
+      description: Include the full error message.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: Operating system
+      placeholder: "Ubuntu 24.04, Windows 11..."
+    validations:
+      required: true
+  - type: input
+    id: python
+    attributes:
+      label: Python version
+      description: "python3 --version (python on Windows)"
+    validations:
+      required: true
+  - type: input
+    id: ffmpeg
+    attributes:
+      label: ffmpeg version
+      description: "ffmpeg -version, or \"not installed\""
+    validations:
+      required: true
+  - type: input
+    id: fluidsynth
+    attributes:
+      label: FluidSynth version
+      description: "fluidsynth --version, or \"not installed\""
+    validations:
+      required: true
+  - type: input
+    id: node
+    attributes:
+      label: Node.js version
+      description: "node --version, or \"not installed\""
+    validations:
+      required: true
