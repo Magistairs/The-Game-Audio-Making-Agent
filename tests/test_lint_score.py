@@ -1,0 +1,77 @@
+import pytest
+
+import lint_score
+
+
+def lint(folder, instruments, patterns, form=("a",), options=()):
+    song = {
+        "tempo": 120,
+        "key": "Am",
+        "instruments": instruments,
+        "sections": {"a": patterns},
+        "form": list(form),
+    }
+    path = folder / "song.py"
+    path.write_text(f"SONG = {song!r}")
+    return lint_score.main([str(path), *options])
+
+
+def test_a_clean_song_has_no_finding(tmp_path, capsys):
+    # The drum kit is no pitch: its low hits together are neither out of key nor a low chord.
+    patterns = {
+        "lead": [("A4", 1, 90), (("C5", "E5"), 1), ("B4", 2)],
+        "bass": [("A2", 2), ("E2", 2)],
+        "drums": [(("kick", "low_tom"), 2), (("rimshot", "clap"), 2)],
+    }
+
+    assert lint(tmp_path, {"lead": 73, "bass": 33, "drums": {"kit": 0}}, patterns) == 0
+    assert capsys.readouterr().out == ""
+
+
+@pytest.mark.parametrize(
+    "instruments, patterns, form, finding",
+    [
+        pytest.param(
+            {"lead": 73},
+            {"lead": [("A4", 1), ("C#5", 1), ("B4", 2)]},
+            ["a"],
+            "out of key: 25 % of the note time of `lead` is outside A minor (section a)",
+            id="out of key",
+        ),
+        pytest.param(
+            {"lead": 73},
+            {"lead": [("A4", 0.125)] * 33},
+            ["a"],
+            "flat velocity: the 33 notes of `lead` all have velocity 80 (section a)",
+            id="flat velocity",
+        ),
+        pytest.param(
+            {"bass": 33},
+            {"bass": [(("E2", "B2"), 2), (("A2", "E3"), 2)]},
+            ["a", "a"],  # a section played twice is still one line
+            "low chords: `bass` has notes together under C3 in 2 of its chords (section a)",
+            id="low chords",
+        ),
+        pytest.param(
+            {"lead": 73, "pad": 89},
+            {"lead": [("A4", 4)], "pad": [(None, 4)]},
+            ["a"],
+            "unused instrument: `pad` plays no note in any section of the form",
+            id="unused instrument",
+        ),
+        pytest.param(
+            # Five equal bars: above the limit of the lead, under the one of the drum kit.
+            {"lead": 73, "drums": {"kit": 0}},
+            {"lead": [("A4", 4)], "drums": [("kick", 4)]},
+            ["a"] * 5,
+            "repeat: `lead` plays the same bar 5 times in a row, bars 1 to 5 (section a)",
+            id="repeat",
+        ),
+    ],
+)
+def test_a_fault_is_one_line(tmp_path, capsys, instruments, patterns, form, finding):
+    assert lint(tmp_path, instruments, patterns, form) == 1
+    assert capsys.readouterr().out.splitlines() == [finding]
+
+    assert lint(tmp_path, instruments, patterns, form, ["--report"]) == 0
+    assert capsys.readouterr().out.splitlines() == [finding]
