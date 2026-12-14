@@ -280,7 +280,8 @@ def test_each_variant_is_measured_as_its_own_loop_and_every_file_is_recorded(
     def measured(path, loop, targets):
         if loop:  # only a layer is measured through measure.measure as a loop
             layers.append(Path(path).name)
-            return {"true peak": -3.0, "leading silence": 0.0, "duration": 2.0}, False
+            clean = {"true peak": -3.0, "leading silence": 0.0, "duration": 2.0}
+            return clean | {"clipped runs": 0, "dc offset": 0.0}, False
         return {"integrated loudness": -30.0}, False
 
     monkeypatch.setattr(render_music, "render_stems", spy)
@@ -313,7 +314,7 @@ def test_a_failing_layer_or_variant_leaves_the_project_unchanged(
     manifest = (tmp_path / licences.MANIFEST).read_bytes()
     bad = failing == "layer"
     layer = {"true peak": 0.0 if bad else -3.0, "leading silence": 2.0 if bad else 0.0}
-    layer["duration"] = 2.0
+    layer |= {"duration": 2.0, "clipped runs": 0, "dc offset": 0.0}
     codes = iter([0, 0, 1])  # the full loop and the first variant pass, the last one fails
     monkeypatch.setattr(render_music.measure, "main", lambda argv: next(codes))
     monkeypatch.setattr(

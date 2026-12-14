@@ -35,8 +35,8 @@ is missing, run the `setup` skill: never install or download anything.
 
    It writes `theme.ogg`, one `theme-<layer>.ogg` per layer and one `theme-<variant>.ogg` per
    variant, each with its manifest entry. The full loop and each variant are checked with
-   `scripts/measure.py --category music --loop`. A layer is checked for true peak, loop seam
-   and total silence only: it is quieter than the loop by design and may rest.
+   `scripts/measure.py --category music --loop`. A layer is checked for true peak, clipped runs,
+   DC offset, loop seam and total silence only: it is quieter than the loop by design and may rest.
 4. **Fix a failed check** (exit 1: nothing at all is written or recorded) as in step 6 of
    `music-soundfont`. A layer that is entirely silent needs notes, or another grouping.
 5. **Hand over** every file: the full loop, each layer and each variant. You cannot hear them:
