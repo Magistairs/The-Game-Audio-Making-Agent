@@ -151,7 +151,7 @@ def make(project, sound, category, replace=False, suffixes=FORMATS["both"], vari
         for file in files:
             target = output / file.name
             shutil.move(file, target)
-            licences.add(project, target.absolute(), "sfx", source, "CC0-1.0")
+            licences.add(project, target.absolute(), "sfx", source, "CC0-1.0", category=category, loop=bool(loop))
             print(f"added {target}")
     return 0
 
