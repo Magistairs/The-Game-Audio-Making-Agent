@@ -135,8 +135,8 @@ versioned cache path that changes on update). Run that line.
 
 Open Claude Code in your game project and ask, in your own words:
 
-1. **"Set up the audio tools."** The `setup` skill checks FluidSynth, ffmpeg, mido, plinkfx
-   and your SoundFonts, and lists what is missing with the install line for your system. A
+1. **"Set up the audio tools."** The `setup` skill checks FluidSynth, ffmpeg, mido, Node.js,
+   plinkfx and your SoundFonts, and lists what is missing with the install line for your system. A
    SoundFont must be recorded in the licence manifest before it is used: the skill asks you
    for its source, licence and credit, and records them when you agree.
 2. **"Add a coin pickup sound."** The `sfx-plinkfx` skill picks a sound from the plinkfx
@@ -199,7 +199,7 @@ python3 scripts/licences.py check <project>
 
 ## Licences
 
-The plugin is source-available: you may use and modify it, not redistribute it. See the [licence](LICENSE).
+The plugin is under [Apache 2.0 with the Commons Clause](LICENSE): you may use, modify and share it, not sell it or a modified version, as a product or as a hosted or paid service. It is not open source.
 
 The licence of the audio you make depends on the process: plinkfx sounds are CC0, and music
 takes the licence of the SoundFont it was rendered with. Some SoundFonts restrict the use of

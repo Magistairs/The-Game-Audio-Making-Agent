@@ -167,6 +167,8 @@ def test_list_prints_the_catalogue(monkeypatch, capsys, argv, expected):
 
 def test_list_without_plinkfx_gives_the_install_line(monkeypatch, capsys):
     def missing(name):
+        if name != "plinkfx":
+            return name
         raise tools.MissingTool(f"{name} is not available. Install it with: npm ci")
 
     monkeypatch.setattr(tools, "require", missing)
@@ -175,7 +177,32 @@ def test_list_without_plinkfx_gives_the_install_line(monkeypatch, capsys):
     assert "Install it with" in capsys.readouterr().err
 
 
-@pytest.mark.parametrize("argv", [[], ["project"], ["project", "coin"], ["--list", "--category", "ui"], ["--list", "Bad;name"]])
+def test_node_is_checked_before_plinkfx(tmp_path, monkeypatch, capsys):
+    path, plinkfx = tmp_path / "path", tmp_path / "plinkfx"
+    for folder in (path, plinkfx):
+        folder.mkdir()
+    (plinkfx / "plinkfx").touch(mode=0o755)
+    monkeypatch.setenv("PATH", str(path))
+    monkeypatch.setattr(tools.sys, "platform", "linux")
+    monkeypatch.setattr(tools, "PLINKFX_DIR", plinkfx)
+    commands = []
+
+    def command(args, cwd, **kwargs):
+        commands.append(args)
+        return subprocess.CompletedProcess(args, 0, stdout="", stderr="")
+
+    monkeypatch.setattr(subprocess, "run", command)
+
+    assert sfx_plinkfx.main(["--list"]) == 2
+    assert capsys.readouterr().err == "node is not available. Install it with: sudo apt install nodejs npm\n"
+    assert commands == []
+
+    (path / "node").touch(mode=0o755)
+    assert sfx_plinkfx.main(["--list"]) == 0
+    assert commands == [[str(plinkfx / "plinkfx"), "list"]]
+
+
+@pytest.mark.parametrize("argv", [[], ["project"],["project", "coin"], ["--list", "--category", "ui"], ["--list", "Bad;name"]])
 def test_arguments_rejected(tmp_path, argv):
     with pytest.raises(SystemExit) as exit:
         sfx_plinkfx.main(argv)

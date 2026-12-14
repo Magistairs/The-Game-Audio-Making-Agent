@@ -21,6 +21,7 @@ description: Use when the user sets up the audio tools of a game project, asks w
    |---|---|
    | `fluidsynth` | renders MIDI through a SoundFont (music) |
    | `ffmpeg` | mixes, encodes and measures audio |
+   | `node` | runs plinkfx (sound effects) |
    | `plinkfx` | synthesises sound effects |
    | `mido` | writes the MIDI files (music) |
    | `soundfont` | the instruments of the music; it needs a licence entry in the project |
