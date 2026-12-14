@@ -139,7 +139,7 @@ Plus one shared measurement tool used by every process. SFX synthesis is not reb
   instrument or section list, an unknown section in the form) gives one sentence,
   `<file>: <message>`, and exit code 2, in `score.py` and `render_music.py` alike. This is the
   first step of the music process.
-- **Licence manifest** (`scripts/licences.py`): `add` and `check`.
+- **Licence manifest** (`scripts/licences.py`): `add`, `check` and `credits`.
 - **Setup** (`skills/setup`, `scripts/setup_check.py`): see *First use*.
 - **Hand-over** (both process skills): the output OGG is given as a Markdown link to its
   absolute `file://` path (a bare URL is often not clickable in a terminal) and, in an

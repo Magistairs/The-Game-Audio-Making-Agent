@@ -40,6 +40,7 @@ of every audio file and SoundFont.
 python3 scripts/licences.py add <project> <file> --kind music --source <text> --licence <text> \
     [--attribution <text>] [--soundfont <file>]...
 python3 scripts/licences.py check <project>
+python3 scripts/licences.py credits <project> [--output <file>]
 ```
 
 `<file>` is absolute or relative to the project. `add` replaces the entry with the same path.
@@ -59,3 +60,13 @@ python3 scripts/licences.py check <project>
 
 An unreadable manifest and entries without a usable `path` are named first, then the other
 problems, sorted by path.
+
+`credits` prints the credit lines the game owes for the audio files under `assets/audio/` and
+`audio/`, as `<attribution> (<licence>)`: the attribution of each file's entry and of every
+SoundFont in its `soundfonts`. Lines are unique and sorted. An empty attribution gives no line,
+and stderr says how many files need no credit. `--output <file>` writes the lines to a text file
+(absolute, or relative to the project) instead of stdout.
+
+It exits 1, after printing what it could, with one stderr line per gap, worded as in `check`: a
+file without an entry, a `soundfonts` name without an entry, or a broken manifest or
+`soundfonts` list. It does not look for the other problems of `check`: run that first.
