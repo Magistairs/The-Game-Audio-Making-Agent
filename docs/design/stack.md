@@ -73,8 +73,9 @@ Renders are deterministic: fixed seeds, fixed SoundFont, fixed sample rate.
   licence in the licence manifest.
 - Every process script records each file it produces with `licences.add`, and the SoundFonts it
   used ([licence-manifest.md](../licence-manifest.md)).
-- A fact or pitfall about one process goes in its `skills/<process>/SKILL.md`, not here: this
-  file is sensitive, so every edit waits for the human, and parallel process PRs conflict on it.
+- A process fact or pitfall goes in its `skills/<process>/SKILL.md`, a script's flags and limits
+  in its skill or `docs/<name>.md`. Feature PRs edit neither this file nor `docs/design/product.md`
+  (parallel PRs conflict on both): the designer's sync PR records merged work there.
 
 ## Known pitfalls
 
