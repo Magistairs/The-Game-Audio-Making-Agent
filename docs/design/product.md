@@ -141,7 +141,7 @@ Plus one shared measurement tool used by every process. SFX synthesis is not reb
   clipped runs, DC offset, loop seam, and a refusal when the whole file is silent (a layer may
   rest, so no silence length). `--describe` adds the shape of a sound effect in numbers
   ([describe.md](../describe.md)): attack, ring time, spectral centre and the energy in three
-  bands. `--all <project>` measures again every manifest entry that has a category, and names the
+  bands (it gives no values for a file longer than 10 s or a silent one). `--all <project>` measures again every manifest entry that has a category, and names the
   files more than 2 LU from the median of their category as outliers.
 - **Score as code** (`scripts/score.py`, format in [score-format.md](../score-format.md)): a
   Python `SONG` dictionary becomes a type 1 MIDI file, one track per instrument, with a
@@ -152,11 +152,20 @@ Plus one shared measurement tool used by every process. SFX synthesis is not reb
   instrument or section list, an unknown section in the form) gives one sentence,
   `<file>: <message>`, and exit code 2, in `score.py` and `render_music.py` alike. This is the
   first step of the music process.
+- **Score lint** (`scripts/lint_score.py`, see [score-format.md](../score-format.md#lint)):
+  before any render, prints one line per fault of writing that a song's notes show: notes out
+  of the key's scale, flat velocity across the song, chords in the low register, an instrument
+  that plays nothing, and one bar repeated many times in a row. A finding is a fact about the
+  notes, never a verdict on the music (anti-pillar 1). It exits 1 with findings (0 with
+  `--report`) and 2 on a song that cannot be loaded. It is a stand-alone script: no skill calls
+  it yet, and the README does not list it.
 - **Licence manifest** (`scripts/licences.py`): `add`, `check` and `credits`. It also records
   each sound's category and whether it loops, for `measure.py --all`. `check` names each problem
   on its own line, sorted by path: a missing entry or licence, an entry whose file or project
   source (`.json` or `.py`) is missing, and a malformed manifest, without a traceback
-  ([licence-manifest.md](../licence-manifest.md)).
+  ([licence-manifest.md](../licence-manifest.md)). `credits` prints the unique, sorted credit
+  lines (`<attribution> (<licence>)`) the game owes for its audio files and their SoundFonts,
+  or writes them to a file with `--output`; it exits 1 on a file or SoundFont without an entry.
 - **Audio direction** (`scripts/direction.py`, format in
   [audio-direction.md](../audio-direction.md)): a project records each music style once in
   `audio/audio-direction.json` (SoundFont, instruments, and per mood a tempo range and a key),
