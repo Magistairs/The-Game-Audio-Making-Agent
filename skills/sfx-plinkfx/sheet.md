@@ -27,7 +27,8 @@ same way). No recordings, no realistic foley, no voice, no music tracks.
 The render is first corrected: a gain towards the loudness target of the `ui` or `impact`
 category, held under the true peak limit, and (except for loops) a cut of the silence beyond
 the limit with a short fade. Then `scripts/measure.py` runs on the WAV and the OGG (true
-peak, loudness from 400 ms up, leading and trailing silence, loop seam for loop sounds). The
+peak, clipped runs, DC offset, loudness from 400 ms up, leading, trailing and inner silence,
+loop seam for loop sounds). The
 loudness is the maximum momentary loudness (the loudest 400 ms, BS.1770), or the integrated
 loudness for loops; the gain aims at the same one. A sound that still fails is not added to
 the project: a very short transient may be held by the true peak limit under its target.
