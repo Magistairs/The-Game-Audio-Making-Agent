@@ -12,19 +12,46 @@ import tools
 SOUND = "coin"  # passes the ui targets; some catalogue sounds do not (docs/design/stack.md)
 
 
-def test_each_process_renders_a_measured_and_licensed_output(tmp_path):
+def require_tools(folder):
+    """Return the test SoundFont; a missing tool or SoundFont fails here, by its name."""
     for name in ("plinkfx", "fluidsynth", "ffmpeg"):
-        tools.require(name)  # a missing tool fails here, by its name
-    soundfonts = setup_check.installed_soundfonts(tmp_path)
+        tools.require(name)
+    soundfonts = setup_check.installed_soundfonts(folder)
     fluid = [f for f in soundfonts if f.name == "FluidR3_GM.sf2"]
     assert fluid, f"test SoundFont missing. Install it with: {tools.install_line('soundfont')}"
+    return fluid[0]
 
-    assert sfx_plinkfx.main([str(tmp_path), SOUND, "--category", "ui"]) == 0
 
-    licences.add(tmp_path, fluid[0], "soundfont", "fluid-soundfont-gm", "MIT", "Frank Wen")
-    shutil.copy(tools.PLUGIN_ROOT / "examples" / "night_walk.py", tmp_path / "song.py")
-    args = [str(tmp_path), "song.py", "--soundfont", str(fluid[0]), "-o", "assets/audio/loop.ogg"]
+def render_sound(project):
+    assert sfx_plinkfx.main([str(project), SOUND, "--category", "ui"]) == 0
+
+
+def render_loop(project, soundfont):
+    licences.add(project, soundfont, "soundfont", "fluid-soundfont-gm", "MIT", "Frank Wen")
+    shutil.copy(tools.PLUGIN_ROOT / "examples" / "night_walk.py", project / "song.py")
+    args = [str(project), "song.py", "--soundfont", str(soundfont), "-o", "assets/audio/loop.ogg"]
     assert render_music.main(args) == 0
+
+
+def two_projects(folder):
+    projects = folder / "first", folder / "second"
+    for project in projects:
+        project.mkdir()
+    return projects
+
+
+def assert_same_render(first, second, files):
+    for file in files:
+        same = (first / file).read_bytes() == (second / file).read_bytes()
+        assert same, f"{file}: the two renders differ"  # not the bytes: unreadable in a report
+    assert licences.load(first) == licences.load(second)
+
+
+def test_each_process_renders_a_measured_and_licensed_output(tmp_path):
+    fluid = require_tools(tmp_path)
+
+    render_sound(tmp_path)
+    render_loop(tmp_path, fluid)
 
     audio = tmp_path / "assets" / "audio"
     for suffix in (".wav", ".ogg"):
@@ -33,3 +60,19 @@ def test_each_process_renders_a_measured_and_licensed_output(tmp_path):
     assert measure.main([str(loop), "--category", "music", "--loop"]) == 0
     assert measure.measure(loop, False, measure.load_targets())[0]["duration"] >= 8
     assert licences.main(["check", str(tmp_path)]) == 0
+
+
+def test_a_sound_effect_rendered_twice_gives_the_same_bytes(tmp_path):
+    require_tools(tmp_path)
+    first, second = two_projects(tmp_path)
+    for project in (first, second):
+        render_sound(project)
+    assert_same_render(first, second, [f"assets/audio/{SOUND}{suffix}" for suffix in (".wav", ".ogg")])
+
+
+def test_a_music_loop_rendered_twice_gives_the_same_bytes(tmp_path):
+    fluid = require_tools(tmp_path)
+    first, second = two_projects(tmp_path)
+    for project in (first, second):
+        render_loop(project, fluid)
+    assert_same_render(first, second, ["assets/audio/loop.ogg"])
