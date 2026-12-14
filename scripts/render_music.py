@@ -44,11 +44,7 @@ def run(command):
 
 
 def licensed_soundfonts(project):
-    return [
-        entry
-        for entry in licences.load(project)
-        if entry["kind"] == "soundfont" and str(entry.get("licence") or "").strip()
-    ]
+    return [e for e in licences.load(project) if e.get("kind") == "soundfont" and licences.has_licence(e)]
 
 
 def find_soundfont(project, soundfont):
