@@ -1,9 +1,16 @@
 """List what is needed to make audio and how to install what is missing. Installs nothing."""
 
+import sys
+
+MIN_PYTHON = (3, 12)
+
+if sys.version_info < MIN_PYTHON:
+    print(f"python: too old ({sys.version_info.major}.{sys.version_info.minor}, needs {MIN_PYTHON[0]}.{MIN_PYTHON[1]})", file=sys.stderr)
+    sys.exit(1)
+
 import argparse
 import importlib.util
 import os
-import sys
 from pathlib import Path
 
 import licences

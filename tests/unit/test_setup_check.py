@@ -1,3 +1,4 @@
+import importlib
 import sys
 
 import pytest
@@ -5,6 +6,19 @@ import pytest
 import licences
 import setup_check
 import tools
+
+
+class _FakeVersionInfo(tuple):
+    """A tuple subclass that mimics sys.version_info with major/minor attributes."""
+    def __new__(cls, major, minor, micro=0, releaselevel="final", serial=0):
+        return super().__new__(cls, (major, minor, micro, releaselevel, serial))
+
+    def __init__(self, major, minor, micro=0, releaselevel="final", serial=0):
+        self.major = major
+        self.minor = minor
+        self.micro = micro
+        self.releaselevel = releaselevel
+        self.serial = serial
 
 
 def test_lists_every_item_and_fails_with_install_lines_when_one_is_missing(monkeypatch, tmp_path, capsys):
@@ -98,3 +112,31 @@ def test_the_credits_known_by_the_setup_skill_are_safe_in_the_record_command():
 
     assert len(values) == 4
     assert not [value for value in values if any(map(setup_check.is_unsafe, value))]
+
+
+def test_python_version_check_exits_on_old_version(monkeypatch, capsys):
+    """setup_check.py prints 'python: too old (X.Y, needs 3.12)' and exits 1 on older Python."""
+    # Fake an old Python version
+    monkeypatch.setattr(sys, "version_info", _FakeVersionInfo(3, 11, 9))
+
+    # Reload the module to trigger the version check at import time
+    with pytest.raises(SystemExit) as exc_info:
+        importlib.reload(setup_check)
+
+    # Verify exit code
+    assert exc_info.value.code == 1
+
+    # Verify the error message was printed to stderr
+    err = capsys.readouterr().err
+    assert "python: too old (3.11, needs 3.12)" in err
+
+
+def test_python_version_check_passes_on_supported_version(monkeypatch):
+    """setup_check.py loads normally on Python 3.12+."""
+    # Fake a supported Python version
+    monkeypatch.setattr(sys, "version_info", _FakeVersionInfo(3, 12, 0))
+
+    # Reload should not raise SystemExit
+    importlib.reload(setup_check)
+    # If we get here, the check passed
+    assert setup_check.MIN_PYTHON == (3, 12)

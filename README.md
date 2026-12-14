@@ -60,7 +60,7 @@ From a plinkfx recipe of its own, CC0:
 [sword-clash.ogg](https://github.com/Magistairs/The-Game-Making-Agent-Audio/raw/main/examples/sword-clash.ogg),
 two blades ringing and scraping ([recipe](examples/sfx/sword-clash.json)).
 
-> **Status: early (0.1).** Two processes work: synthesised sound effects and SoundFont music.
+> **Status: early (0.2.0).** Two processes work: synthesised sound effects and SoundFont music.
 > Linux and Windows. Expect changes.
 
 ## What it does
@@ -103,7 +103,7 @@ In Claude Code:
 /plugin install tgma-audio@the-game-making-agent-audio
 ```
 
-Then install the tools the processes use. Python 3 and Node.js are needed in both cases.
+Then install the tools the processes use. Python 3.12+ and Node.js are needed in both cases.
 
 **Linux (Debian/Ubuntu)**
 

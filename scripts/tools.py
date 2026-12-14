@@ -17,7 +17,7 @@ INSTALL_LINES = {
     "soundfont": (
         "sudo apt install musescore-general-soundfont-lossless",
         "download MuseScore_General into %USERPROFILE%\\soundfonts from "
-        "https://musescore.org/en/handbook/3/soundfonts-and-sfz-files",
+        "https://ftp.osuosl.org/pub/musescore/soundfont/MuseScore_General/MuseScore_General.sf2",
     ),
 }
 
