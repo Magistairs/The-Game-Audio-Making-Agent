@@ -95,7 +95,7 @@ Planned processes (final scope):
 | SFX | BYOK generation | human step |
 | Music | Song as code → MIDI → one stem per instrument through soundfonts → scripted mix and export | unattended once tools and soundfonts are installed |
 | Music | Processing of BYOK or free tracks (loop cut, normalise) | unattended once files exist |
-| Music | Adaptive music (`music-adaptive`: layers and variants from one score; current milestone, M2) | unattended |
+| Music | Adaptive music (`music-adaptive`: layers and variants from one score, or a track set from one score per track; current milestone, M2) | unattended |
 
 Plus one shared measurement tool used by every process. SFX synthesis is not rebuilt here: plinkfx already does it, with its own measurement, so this plugin's own work is the music.
 
@@ -118,8 +118,13 @@ Plus one shared measurement tool used by every process. SFX synthesis is not reb
   running plinkfx itself. It checks for Node.js before running plinkfx and gives its install
   line when it is missing.
 - **`music-soundfont`** (`skills/music-soundfont/`, `scripts/render_music.py`): the skill
-  takes instruments from the audio direction file (or, without one, from the requested style)
-  and writes the song. The script renders it to
+  first gathers the brief (style, use in the game, mood, approximate loop length, and whether
+  the loop must crossfade with another loop of the project), asking for what is missing or,
+  unattended, taking it from the design documents or assuming it and saying so. It takes
+  instruments from the audio direction file (or, without one, from the requested style) and
+  writes the song. Moods of one theme that the game crossfades between are written from the
+  first song file: same key, chord progression bar for bar, tempo (or a 2:1 ratio), loop length
+  and theme, with another arrangement. The script renders it to
   MIDI, then each instrument to a 32-bit float stem with FluidSynth (at most 4 stems at a time,
   fewer on a machine with fewer cores, since each FluidSynth process holds the whole SoundFont in
   memory). ffmpeg mixes the stems
@@ -199,8 +204,9 @@ Plus one shared measurement tool used by every process. SFX synthesis is not reb
   interactive session, the skill offers to play it with `ffplay`, never giving a verdict.
   To compare several short sounds, `sfx-plinkfx` also gives one OGG that plays each three times
   with short gaps, in a stated order. `music-soundfont` and `music-adaptive` also report the
-  measured values and what to listen for, and `music-adaptive` asks the user to hear the layers
-  alone and together, and each variant. When the
+  measured values and what to listen for, with the style and mood of the audio direction used
+  (or that the project has none), and `music-adaptive` asks the user to hear the layers alone
+  and together, each variant, and each loop of a track set. When the
   user hears clipping or
   dropouts that the measurements do not show, `music-soundfont` first checks the file with
   one ffmpeg command, since playback in a virtual machine often stutters.
@@ -236,9 +242,11 @@ Plus one shared measurement tool used by every process. SFX synthesis is not reb
   rendered and measured as a full `music` loop, `<output name>-<track>.ogg`, and recorded in the
   licence manifest; only if all of them pass, `-o` (a `.json` file) receives the set manifest:
   `sample_rate` and, per track, `file`, `loop_samples`, `tempo` and `switch_points` (samples from
-  the loop start, each rounded on its own). It ships no switching logic (anti-pillar 2). No
-  skill calls it yet, and neither [score-format.md](../score-format.md) nor the README describes
-  `SET`.
+  the loop start, each rounded on its own). It ships no switching logic (anti-pillar 2): the
+  `music-adaptive` skill, which offers track sets when the game leaves one piece of music for
+  another (menu music stays with `music-soundfont`), shows in prose and a Web Audio example how
+  a game switches at the next switch point of the playing track. The format is in
+  [score-format.md](../score-format.md#track-sets), and the README lists track sets.
 - **Metre** (`metre` in a song, for example `(3, 4)`, 4/4 when absent): `score.py` checks it,
   `lint_score.py` uses it for the length of a bar, and track sets use it for their bar grid. It
   is not written into the MIDI file.
