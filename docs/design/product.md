@@ -101,9 +101,11 @@ Plus one shared measurement tool used by every process. SFX synthesis is not reb
 - **`sfx-plinkfx`** (`scripts/sfx_plinkfx.py`): renders a plinkfx catalogue sound by name, or
   a recipe JSON file of the project, to
   WAV, corrects its gain and silence (no silence cut on a loop sound), encodes the OGG with
-  ffmpeg, measures both against the `ui` or `impact` target (and the loop seam for a loop
-  sound), then writes them to `assets/audio/` and records them as CC0-1.0 in the licence
-  manifest. It never limits or compresses, so a peaky sound can still miss its targets: a
+  ffmpeg, measures each file it keeps against the `ui` or `impact` target (and the loop seam
+  for a loop sound), then writes them to `assets/audio/` and records them as CC0-1.0 in the
+  licence manifest. `--format ogg|wav|both` (default `both`) chooses the files kept; the skill
+  passes `--format ogg` for a web game that loads OGG, so that a build copying `assets/` does
+  not ship both. It never limits or compresses, so a peaky sound can still miss its targets: a
   sound that fails is not written, and the skill offers another one (or, for a recipe of the
   project, a change to it). It refuses to overwrite a sound of the project that the manifest
   records from another source (a catalogue sound and a recipe of the same name, for example)
@@ -139,7 +141,16 @@ Plus one shared measurement tool used by every process. SFX synthesis is not reb
   instrument or section list, an unknown section in the form) gives one sentence,
   `<file>: <message>`, and exit code 2, in `score.py` and `render_music.py` alike. This is the
   first step of the music process.
-- **Licence manifest** (`scripts/licences.py`): `add` and `check`.
+- **Licence manifest** (`scripts/licences.py`): `add` and `check`. `check` names each problem
+  on its own line, sorted by path: a missing entry or licence, an entry whose file or project
+  source (`.json` or `.py`) is missing, and a malformed manifest, without a traceback
+  ([licence-manifest.md](../licence-manifest.md)).
+- **Audio direction** (`scripts/direction.py`, format in
+  [audio-direction.md](../audio-direction.md)): a project records each music style once in
+  `audio/audio-direction.json` (SoundFont, instruments, and per mood a tempo range and a key),
+  so that two tracks of one style match. `direction.py check` checks the file; `direction.py
+  song` checks a song's instruments, tempo and key against a style and mood. It is a
+  stand-alone script: no skill calls it yet, and no process reads the file.
 - **Setup** (`skills/setup`, `scripts/setup_check.py`): see *First use*.
 - **Hand-over** (both process skills): the output OGG is given as a Markdown link to its
   absolute `file://` path (a bare URL is often not clickable in a terminal) and, in an
@@ -185,7 +196,8 @@ soundfonts and a scripted mix are below what a human produces in a DAW.
 
 ## First use
 
-Install the plugin, then run the `setup` skill. It checks the tools (FluidSynth, ffmpeg,
+Install the plugin, then run the `setup` skill. It stops at once on a Python older than 3.12,
+then checks the tools (FluidSynth, ffmpeg,
 Node.js, the pinned plinkfx), the Python package mido, and that at least one soundfont is installed (in
 the project's audio folders or the usual system folders) with its licence recorded. It
 prints one `ok` or `missing` line per item, with the Linux and Windows install lines for a
@@ -290,7 +302,9 @@ Exit criteria:
   used.
 - No skill or script installs a tool or downloads anything: they say what is missing and
   give the install line.
-- The same score and options always give the same MIDI bytes; renders are deterministic.
+- The same score and options always give the same MIDI bytes; renders are deterministic (the
+  functional test renders a sound effect and a music loop into two empty projects and compares
+  the audio bytes and manifest entries).
 
 ## Non-goals
 
