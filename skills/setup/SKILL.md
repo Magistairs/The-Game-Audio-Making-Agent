@@ -11,7 +11,8 @@ description: Use when the user sets up the audio tools of a game project, asks w
    python3 "${CLAUDE_PLUGIN_ROOT}/scripts/setup_check.py" "<project folder>"
    ```
 
-   It prints one `ok` or `missing` line per item. It exits 0 when everything is there, 1 when
+   It prints one `ok` or `missing` line per item, and the path of each installed SoundFont
+   under `soundfont: ok`. It exits 0 when everything is there, 1 when
    something is missing. On Python older than 3.12 it prints only `python: too old (X.Y, needs 3.12)`
    and exits 1.
 

@@ -35,7 +35,7 @@ def test_lists_every_item_and_fails_with_install_lines_when_one_is_missing(monke
     # An installed SoundFont is ok at once, with no manifest entry and no record command.
     (fonts / "gm.sf2").touch()
     assert setup_check.main([str(game)]) == 0
-    assert capsys.readouterr().out.splitlines() == [f"{item}: ok" for item in items]
+    assert capsys.readouterr().out.splitlines() == [f"{item}: ok" for item in items] + [f"  {fonts / 'gm.sf2'}"]
 
     (path / "ffmpeg").unlink()
     assert setup_check.main([str(game)]) == 1
@@ -95,18 +95,10 @@ def test_skips_a_soundfont_whose_name_is_unsafe_in_a_shell_command(monkeypatch, 
 
 
 def test_python_version_check_exits_on_old_version(monkeypatch, capsys):
-    """setup_check.py prints 'python: too old (X.Y, needs 3.12)' and exits 1 on older Python."""
-    # Fake an old Python version (only major and minor are read)
     monkeypatch.setattr(sys, "version_info", _VersionInfo(3, 11, 0))
-
-    # Run the script as __main__ to trigger the version check
     script_path = str(setup_check.__file__)
     with pytest.raises(SystemExit) as exc_info:
         runpy.run_path(script_path, run_name="__main__")
-
-    # Verify exit code
     assert exc_info.value.code == 1
-
-    # Verify the error message was printed to stderr
     err = capsys.readouterr().err
     assert "python: too old (3.11, needs 3.12)" in err
