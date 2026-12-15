@@ -16,11 +16,24 @@ is missing, run the `setup` skill: never install or download anything.
    report. When the new loop must crossfade with an existing one, read that song file first and
    keep its key, chords, tempo and length (see *Several moods of one theme* below).
 
+   **Choices per track** (interactive session only; unattended runs ask nothing and behave as
+   above). Before writing the song, have the user choose, in this order: genre, SoundFont
+   (among the installed ones), instruments, tempo in BPM, melody. Skip what the request already
+   settles. For the first four, offer 2 or 3 fitting options (fewer when fewer SoundFonts are
+   installed), one line each on what it suits, plus "choose for me"; one answer may hand over
+   all the remaining choices. The melody is optional: the user types notes (`C4 D4 E4`, with or
+   without durations) or lets you compose it. Keep typed notes as the song's theme and state
+   the rhythm you assumed when none was given. When a loop must crossfade with another, offer
+   no choice that changes its key, chords, tempo or length. Ask no licence question.
+
    **Audio direction:** `audio/audio-direction.json` ([format](../../docs/audio-direction.md)).
 
    - **The file exists:** its style gives the SoundFont and instruments, its mood the tempo
-     range and key: write the song with them. Ask which style and mood when the request does
-     not settle it, and before adding one (unattended: take the closest, and say so). If
+     range and key: propose them first as the defaults of the choices above. Ask which style
+     and mood when the request does not settle it, and before adding one (unattended: take the
+     closest, and say so). When the user changes them for this track, offer to record the
+     choice as another style or mood; never edit the existing one without agreement, and run
+     `direction.py song` only against a style and mood the track follows. If
      `direction.py` reports problems in the file, show them and repair it only once the user agrees.
    - **No file, the user can answer:** ask for the style in open questions (what the game is,
      what the music is for, references). Propose the SoundFont (step 3), the instruments and,
@@ -105,7 +118,8 @@ is missing, run the `setup` skill: never install or download anything.
    clickable in a terminal) and, in an interactive session, offer to play it
    (`ffplay -nodisp -autoexit -loop 2 "<file>"` to hear the seam). Report the measured values,
    what to listen for (loop point, balance), and the chosen instruments (General MIDI name and
-   program, drum kit) with their style, so that the user can ask for others. Name the style and
+   program, drum kit) with their style, the SoundFont, the tempo and who chose the melody (the
+   user or you), so that the user can ask for others. Name the style and
    mood of the direction used, or say that the project has no audio direction. If the user hears
    clipping or dropouts the measurements do not show, check the file before changing the song,
    since playback in a virtual machine often stutters:
