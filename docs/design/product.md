@@ -210,6 +210,11 @@ Plus one shared measurement tool used by every process. SFX synthesis is not reb
   user hears clipping or
   dropouts that the measurements do not show, `music-soundfont` first checks the file with
   one ffmpeg command, since playback in a virtual machine often stutters.
+- **File names in commands** (every process skill): a song, set, recipe or output file or
+  folder name with a control character or a shell metacharacter (``$ ` " \ ; & | < > ( )``)
+  is never put in a shell command: the skill stops and asks the user to rename it, since the
+  shell expands the command before any script check. Every path in the skills' commands is
+  double-quoted, and a unit test checks it.
 - **Examples** (`examples/`): 24 loops written as songs, 8 styles in three moods each
   (`music/<style>/calm`, `epic`, `action`), all rendered through MuseScore_General from a
   request that gave only a genre and a use, and one sound effect made from a recipe
