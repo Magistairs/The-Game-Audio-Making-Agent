@@ -17,6 +17,10 @@ Choose by what the game reacts with:
 
 Menu music hands over to no track on a bar line: make it with `music-soundfont`.
 
+**File names in commands.** If a file or folder name in a song, set or output path has a control
+character, newline included, or one of ``$ ` " \ ; & | < > ( )``, never put it in a shell
+command: stop and ask the user to rename the file.
+
 1. **Write the song** as in steps 1 to 3 of
    `${CLAUDE_PLUGIN_ROOT}/skills/music-soundfont/SKILL.md` (instruments from the style, song
    file, SoundFont with a licence entry). Its `MIX` balance applies too.
@@ -38,8 +42,8 @@ Menu music hands over to no track on a bar line: make it with `music-soundfont`.
    before rendering.
 
    ```sh
-   python3 "${CLAUDE_PLUGIN_ROOT}/scripts/render_music.py" "<project folder>" audio/src/theme.py \
-       --soundfont "<name of the SoundFont>" -o assets/audio/theme.ogg
+   python3 "${CLAUDE_PLUGIN_ROOT}/scripts/render_music.py" "<project folder>" "audio/src/theme.py" \
+       --soundfont "<name of the SoundFont>" -o "assets/audio/theme.ogg"
    ```
 
    It writes `theme.ogg`, one `theme-<layer>.ogg` per layer and one `theme-<variant>.ogg` per
@@ -52,7 +56,7 @@ Menu music hands over to no track on a bar line: make it with `music-soundfont`.
    never say they sound good. Give each as a Markdown link to its absolute path
    (`[theme-fast.ogg](file:///abs/path/theme-fast.ogg)`; a bare URL is often not clickable in
    a terminal) and, in an interactive session, offer to play them
-   (`ffplay -nodisp -autoexit -loop 2 <file>` to hear the seam). Report the measured values
+   (`ffplay -nodisp -autoexit -loop 2 "<file>"` to hear the seam). Report the measured values
    of the full loop and the variants (the render prints none for a layer that passes), the
    chosen instruments, style and mood, as in step 7 of `music-soundfont`. Ask the user to listen
    to the layers alone and together, and to each variant.
@@ -80,8 +84,8 @@ running, changing only their volume. This plugin ships no playback code.
    run as Python code.
 
    ```sh
-   python3 "${CLAUDE_PLUGIN_ROOT}/scripts/render_music.py" "<project folder>" audio/src/run.py \
-       --soundfont "<name of the SoundFont>" -o assets/audio/run.json
+   python3 "${CLAUDE_PLUGIN_ROOT}/scripts/render_music.py" "<project folder>" "audio/src/run.py" \
+       --soundfont "<name of the SoundFont>" -o "assets/audio/run.json"
    ```
 
    It writes `run.json` and one `run-<track>.ogg` per track, each checked with

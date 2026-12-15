@@ -8,6 +8,11 @@ description: Use when the user wants a synthesised sound effect (UI click, coin,
 Facts to choose this process: [sheet.md](sheet.md). It needs ffmpeg and the pinned plinkfx;
 if the script reports one missing, give the user the install line it prints and stop.
 
+**File names in commands.** If a file or folder name in a recipe or output path has a control
+character, newline included, or one of ``$ ` " \ ; & | < > ( )``, never put it in a shell
+command: stop and ask the user to rename the file. The script's own name check comes too late:
+the shell expands the command first.
+
 1. Pick a sound by name. List the catalogue (name, plinkfx category, description), or one
    category of it (`python` instead of `python3` on Windows). The script runs the plugin's
    pinned plinkfx: never use `npx` or another copy.
@@ -19,7 +24,7 @@ if the script reports one missing, give the user the install line it prints and 
 2. Render it into the game project (`python` instead of `python3` on Windows):
 
    ```sh
-   python3 "${CLAUDE_PLUGIN_ROOT}/scripts/sfx_plinkfx.py" "<project folder>" <name> --category ui|impact
+   python3 "${CLAUDE_PLUGIN_ROOT}/scripts/sfx_plinkfx.py" "<project folder>" "<name>" --category ui|impact
    ```
 
    `--category` picks the loudness target: `ui` for interface sounds and quiet feedback,
@@ -47,7 +52,7 @@ if the script reports one missing, give the user the install line it prints and 
 4. Ask the user to listen to the OGG file, as a Markdown link to its absolute path
    (`[name.ogg](file:///abs/path/name.ogg)`): a bare URL is often not clickable in a terminal,
    and some desktops do not open WAV files. In an interactive session, offer to play it
-   (`ffplay -nodisp -autoexit <file>`). To compare several short sounds, also give one OGG
+   (`ffplay -nodisp -autoexit "<file>"`). To compare several short sounds, also give one OGG
    that plays each three times with short gaps, in an order you state: one hit is too short
    to judge. You cannot hear them: never say a sound is good.
 
@@ -66,7 +71,7 @@ if the script reports one missing, give the user the install line it prints and 
    replace one.
 
    ```sh
-   python3 "${CLAUDE_PLUGIN_ROOT}/scripts/sfx_plinkfx.py" "<project folder>" audio/sfx/<recipe>.json --category ui|impact
+   python3 "${CLAUDE_PLUGIN_ROOT}/scripts/sfx_plinkfx.py" "<project folder>" "audio/sfx/<recipe>.json" --category ui|impact
    ```
 
    Ask the user to listen (step 4), change the recipe from what they say, and render again

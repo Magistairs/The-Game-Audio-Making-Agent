@@ -55,7 +55,7 @@ is missing, run the `setup` skill: never install or download anything.
    With a direction file, check the song before rendering, after the cautions of steps 3 (names)
    and 4 (Python code, `python` on Windows). Fix a `FAIL` in the song, or ask the user before
    changing the direction (unattended: never change it):
-   `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/direction.py" song "<project folder>" audio/src/theme.py --style "<style>" --mood "<mood>"`
+   `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/direction.py" song "<project folder>" "audio/src/theme.py" --style "<style>" --mood "<mood>"`
 
    **Several moods of one theme.** Loops a game crossfades between (calm, action, epic of one
    place) share the key, the chord progression, the tempo (or a 2:1 ratio), the number of bars
@@ -70,17 +70,18 @@ is missing, run the `setup` skill: never install or download anything.
    listed with `"kind": "soundfont"` in the project's `audio-licences.json`. Without an entry
    the render stops: run the `setup` skill, which records one with the user's agreement. Never
    guess a licence.
-   If the SoundFont's file name (or a sub-folder name), or a style or mood name of the direction
-   file, has a control character, newline included, or one of ``$ ` " \ ; & | < > ( )``, never
-   put it in a shell command: stop and ask the user to rename it.
+   If the SoundFont's file name (or a sub-folder name), a style or mood name of the direction
+   file, or a file or folder name in a song or output path, has a control character, newline
+   included, or one of ``$ ` " \ ; & | < > ( )``, never put it in a shell command: stop and ask
+   the user to rename it (for a file, before any command of this skill that names it).
    Pass its name to `--soundfont`.
 4. **Render** (`python` instead of `python3` on Windows). The song file is run as Python code:
    if neither you nor the user wrote it in this session, read it before rendering (accepted
    design: [score format](../../docs/score-format.md)).
 
    ```sh
-   python3 "${CLAUDE_PLUGIN_ROOT}/scripts/render_music.py" "<project folder>" audio/src/theme.py \
-       --soundfont "<name of the SoundFont>" -o assets/audio/theme.ogg
+   python3 "${CLAUDE_PLUGIN_ROOT}/scripts/render_music.py" "<project folder>" "audio/src/theme.py" \
+       --soundfont "<name of the SoundFont>" -o "assets/audio/theme.ogg"
    ```
 
    Song, `-o` and `--soundfont` paths are absolute or relative to the project folder; outside it, a
@@ -102,11 +103,11 @@ is missing, run the `setup` skill: never install or download anything.
 7. **Hand over** the file. You cannot hear it: never say it sounds good. Give it as a Markdown link
    to its absolute path (`[theme.ogg](file:///abs/path/theme.ogg)`; a bare URL is often not
    clickable in a terminal) and, in an interactive session, offer to play it
-   (`ffplay -nodisp -autoexit -loop 2 <file>` to hear the seam). Report the measured values,
+   (`ffplay -nodisp -autoexit -loop 2 "<file>"` to hear the seam). Report the measured values,
    what to listen for (loop point, balance), and the chosen instruments (General MIDI name and
    program, drum kit) with their style, so that the user can ask for others. Name the style and
    mood of the direction used, or say that the project has no audio direction. If the user hears
    clipping or dropouts the measurements do not show, check the file before changing the song,
    since playback in a virtual machine often stutters:
-   `ffmpeg -hide_banner -i <file> -af astats=measure_perchannel=none,silencedetect=n=-60dB:d=0.02 -f null -`
+   `ffmpeg -hide_banner -i "<file>" -af astats=measure_perchannel=none,silencedetect=n=-60dB:d=0.02 -f null -`
    (a peak level under 0 dB, a flat factor of 0 and no `silence_start` mean a clean file).
