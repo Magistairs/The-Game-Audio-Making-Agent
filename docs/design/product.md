@@ -58,8 +58,10 @@ Pillars, each checked by a test:
 2. **Every output is measured.** Each produced sound passes the automatic measurement
    (duration, peak, loudness, silence, loop seam) before it is committed. A layer of an
    adaptive set is not checked for loudness (see [Second milestone](#second-milestone)).
-3. **Licence is traced.** Each audio file and soundfont has its source and licence in a
-   manifest, and a test checks it.
+3. **Licence is traced.** Each audio file and soundfont has an entry in a manifest, with its
+   source and its licence, or an empty licence when nobody stated it. A missing licence never
+   blocks a render and no skill asks for it; `licences.py check` reports it, and a test checks
+   that ([decision](decisions.md)).
 
 Anti-pillars:
 
@@ -79,9 +81,14 @@ Anti-pillars:
   (recipes, scores) and outputs live in the project that uses the plugin (for example
   `audio/src/` and `assets/audio/`), with the licence manifest `audio-licences.json` at its
   root ([licence-manifest.md](../licence-manifest.md)).
-- The style of a game's music is decided once with the user and recorded in the project's
-  `audio/audio-direction.json` ([audio-direction.md](../audio-direction.md)). The music skills
-  write each later song from it and check it; unattended, they never write or change it.
+- The user chooses the sound of each track: genre, SoundFont, instruments, tempo, and melody
+  (typed as notes) if they have one. `music-soundfont` proposes 2 or 3 options that fit the
+  genre, plus "choose for me" ([decision](decisions.md)).
+- The choices made for a style are recorded in the project's `audio/audio-direction.json`
+  ([audio-direction.md](../audio-direction.md)). For a later track of that style they are the
+  defaults, proposed first so that the tracks of a game match; the user may change them for one
+  track, and a different choice may be recorded as another style. Unattended, the music skills
+  use the file as it is and never write or change it.
 - No agents and no hooks, so the context cost stays small.
 
 ## Main features
@@ -120,9 +127,10 @@ Plus one shared measurement tool used by every process. SFX synthesis is not reb
 - **`music-soundfont`** (`skills/music-soundfont/`, `scripts/render_music.py`): the skill
   first gathers the brief (style, use in the game, mood, approximate loop length, and whether
   the loop must crossfade with another loop of the project), asking for what is missing or,
-  unattended, taking it from the design documents or assuming it and saying so. It takes
-  instruments from the audio direction file (or, without one, from the requested style) and
-  writes the song. Moods of one theme that the game crossfades between are written from the
+  unattended, taking it from the design documents or assuming it and saying so. The user
+  chooses the SoundFont, instruments, tempo and melody of each track (see
+  [Interface](#interface)), with the audio direction file as defaults, then the skill writes
+  the song. Moods of one theme that the game crossfades between are written from the
   first song file: same key, chord progression bar for bar, tempo (or a 2:1 ratio), loop length
   and theme, with another arrangement. The script renders it to
   MIDI, then each instrument to a 32-bit float stem with FluidSynth (at most 4 stems at a time,
@@ -131,9 +139,9 @@ Plus one shared measurement tool used by every process. SFX synthesis is not reb
   (gain per instrument from the song's `MIX`), wraps the tail that rings past the end back
   onto the start of the loop and exports an OGG at the `music` loudness target. The loop is
   measured, loop seam included, then written and recorded with the licence and attribution of
-  its SoundFont, which needs a licence entry first. No WAV is kept. `--soundfont` takes a path
+  its SoundFont, left empty when the SoundFont has none. No WAV is kept. `--soundfont` takes a path
   or a file name, searched in the project's audio folders and the system SoundFont folders, and
-  may be omitted when the manifest has one licensed SoundFont.
+  may be omitted when the manifest has one SoundFont.
 - **Shared measurement tool** (`scripts/measure.py`, targets in
   `scripts/measure_targets.json`): reports duration, sample and true peak, loudness (maximum
   momentary for a one-shot sound effect, integrated for a loop or music), leading and trailing
@@ -182,7 +190,7 @@ Plus one shared measurement tool used by every process. SFX synthesis is not reb
   after) or `skipped: <reason>`. Without `--check` it replaces a changed file and updates its
   entry; with `--check` it renders to a temporary folder and changes nothing. `--only` takes a
   manifest path or a `*`/`?` pattern. An entry missing a needed key (`source`, `category`, one
-  licensed SoundFont for music) is skipped, never guessed; adaptive music (a song with layers or
+  SoundFont for music) is skipped, never guessed; adaptive music (a song with layers or
   variants, and the loops of a track set) and third-party sounds are skipped too. It exits 1 on
   a render failure (and, with `--check`, on a file that would change), 2 on a missing or broken
   manifest or an `--only` that matches nothing. `changed` is a byte difference, not a verdict on
@@ -271,7 +279,7 @@ soundfonts and a scripted mix are below what a human produces in a DAW.
 Install the plugin, then run the `setup` skill. It stops at once on a Python older than 3.12,
 then checks the tools (FluidSynth, ffmpeg,
 Node.js, the pinned plinkfx), the Python package mido, and that at least one soundfont is installed (in
-the project's audio folders or the usual system folders) with its licence recorded. It
+the project's audio folders or the usual system folders). It
 prints one `ok` or `missing` line per item, with the Linux and Windows install lines for a
 missing one, and installs nothing. plinkfx normally comes with the plugin, since Claude Code
 installs its npm dependencies; a development checkout runs `npm ci` (see
@@ -279,9 +287,8 @@ installs its npm dependencies; a development checkout runs `npm ci` (see
 
 The recommended SoundFont is MuseScore_General. A SoundFont reached through several paths (a
 system link) is listed once, and one whose name has a shell or control character is skipped,
-to be renamed. For a SoundFont without a licence entry, the skill prints a record command
-with placeholders (no SoundFont name pasted into it), run only once the user has said where
-it comes from and agrees.
+to be renamed. Setup asks nothing about licences, and does not choose the SoundFont of the
+music: that is a choice per track.
 
 Then produce one SFX and one short loop. Target: a first result within 15 minutes, once the
 tools are installed.
@@ -290,7 +297,9 @@ tools are installed.
 
 - About 6 processes (the table above) and one shared measurement tool.
 - Outputs: WAV source renders and OGG (or the format the project asks for) game assets.
-- Out of scope: voice and TTS, 3D or spatial audio, any runtime engine.
+- Later: a melody given as a hummed recording or a picture of a rough score, first tried as a
+  prototype in M3 ([decision](decisions.md)).
+- Out of scope: voice acting and TTS, 3D or spatial audio, any runtime engine.
 
 ## Platforms
 
@@ -385,7 +394,7 @@ Exit criteria:
 
 - Judging how a sound sounds (see anti-pillars).
 - A runtime audio engine.
-- Voice, TTS and spatial audio.
+- Voice acting, TTS and spatial audio (a hummed melody is an input, not a voice).
 - A library of ready-made sounds: existing packs enter through the processing process.
 - A synthesis engine of our own for SFX: plinkfx covers it.
 
