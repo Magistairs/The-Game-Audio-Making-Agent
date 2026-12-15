@@ -85,6 +85,8 @@ Anti-pillars:
   (typed as notes) if they have one. `music-soundfont` proposes 2 or 3 options that fit the
   genre, plus "choose for me" ([decision](decisions.md)). `music-soundfont` asks for them in an
   interactive session; unattended, it asks nothing (see [Main features](#main-features)).
+  `music-adaptive` gathers the same choices; for a track set, the SoundFont, tempo and metre are
+  chosen once for the whole set, and only the rest per track.
 - The choices made for a style are recorded in the project's `audio/audio-direction.json`
   ([audio-direction.md](../audio-direction.md)). For a later track of that style they are the
   defaults, proposed first so that the tracks of a game match; the user may change them for one
@@ -262,8 +264,8 @@ Plus one shared measurement tool used by every process. SFX synthesis is not reb
   file}`, relative to the set file) and optionally `metre` (4/4 by default), `key` (left out for
   a key per track) and `switch_bars` (a switch point every that many bars, 1 by default). Before
   anything is rendered, a track whose tempo, metre or key differs from the set, whose loop is
-  not a whole number of bars, or that declares `LAYERS` or `VARIANTS` is refused. Each track is
-  rendered and measured as a full `music` loop, `<output name>-<track>.ogg`, and recorded in the
+  not a whole number of bars, or that declares `LAYERS` or `VARIANTS` is refused. The whole set is
+  rendered through one SoundFont. Each track is rendered and measured as a full `music` loop, `<output name>-<track>.ogg`, and recorded in the
   licence manifest; only if all of them pass, `-o` (a `.json` file) receives the set manifest:
   `sample_rate` and, per track, `file`, `loop_samples`, `tempo` and `switch_points` (samples from
   the loop start, each rounded on its own). It ships no switching logic (anti-pillar 2): the
@@ -293,7 +295,8 @@ Node.js, the pinned plinkfx), the Python package mido, and that at least one sou
 the project's audio folders or the usual system folders). It
 prints one `ok` or `missing` line per item, with the Linux and Windows install lines for a
 missing one, and installs nothing. An installed soundfont is `ok` at once, with or without a
-manifest entry; a licence manifest that cannot be read is reported and makes the check fail.
+manifest entry, and the path of each one is listed under that line, so that the music skills can
+offer them; a licence manifest that cannot be read is reported and makes the check fail.
 plinkfx normally comes with the plugin, since Claude Code
 installs its npm dependencies; a development checkout runs `npm ci` (see
 [stack.md](stack.md)).
@@ -301,7 +304,7 @@ installs its npm dependencies; a development checkout runs `npm ci` (see
 The recommended SoundFont is MuseScore_General. A SoundFont reached through several paths (a
 system link) counts once, and one whose name has a shell or control character is reported as
 skipped, to be renamed. Setup asks nothing about licences, and does not choose the SoundFont of the
-music: that is a choice per track.
+music: that is a choice per track, or per track set.
 
 Then produce one SFX and one short loop. Target: a first result within 15 minutes, once the
 tools are installed.
