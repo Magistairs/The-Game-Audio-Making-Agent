@@ -205,11 +205,12 @@ Plus one shared measurement tool used by every process. SFX synthesis is not reb
   manifest or an `--only` that matches nothing. `changed` is a byte difference, not a verdict on
   the sound (anti-pillar 1). The README documents it; no skill calls it yet.
 - **Audio direction** (`scripts/direction.py`, format in
-  [audio-direction.md](../audio-direction.md)): a project records each music style once in
-  `audio/audio-direction.json` (SoundFont, instruments, and per mood a tempo range and a key),
-  so that two tracks of one style match. `direction.py check` checks the file; `direction.py
-  song` checks a song's instruments, tempo and key against a style and mood. `music-soundfont`
-  writes the file with the user and runs both commands.
+  [audio-direction.md](../audio-direction.md)): a project records the defaults of each music
+  style in `audio/audio-direction.json` (SoundFont, instruments, and per mood a tempo range and a
+  key), so that two tracks of one style match unless the user changes one. `direction.py check`
+  checks the file; `direction.py song` checks a song's instruments, tempo and key against a style
+  and mood. `music-soundfont` writes the file with the user and runs both commands, the second
+  only against a style and mood that the track follows.
 - **Sound picture** (`scripts/picture.py`, how to read it in [picture.md](../picture.md)): draws
   one audio file, or two on the same time and frequency scales with `--against`, as a PNG of
   its waveform above its spectrogram, with ffmpeg only, so that a change can be seen before it
@@ -222,7 +223,8 @@ Plus one shared measurement tool used by every process. SFX synthesis is not reb
   To compare several short sounds, `sfx-plinkfx` also gives one OGG that plays each three times
   with short gaps, in a stated order. `music-soundfont` and `music-adaptive` also report the
   measured values and what to listen for, with the style and mood of the audio direction used
-  (or that the project has none), and `music-adaptive` asks the user to hear the layers alone
+  (or that the project has none). `music-soundfont` also names the instruments, the SoundFont, the
+  tempo and who chose the melody (the user or the agent), and `music-adaptive` asks the user to hear the layers alone
   and together, each variant, and each loop of a track set. When the
   user hears clipping or
   dropouts that the measurements do not show, `music-soundfont` first checks the file with
