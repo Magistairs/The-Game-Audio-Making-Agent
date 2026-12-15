@@ -1,7 +1,9 @@
 # Audio direction
 
-A game project records each of its music styles once in `audio/audio-direction.json`, so that
-two tracks of the same style use the same SoundFont, instruments, tempo and key.
+A game project records each of its music styles once in `audio/audio-direction.json`, as the
+defaults of that style: by default, two tracks of the same style use the same SoundFont,
+instruments, tempo and key. The user may change them for one track; the file then stays as it
+is unless the user agrees to record the change as another style or mood.
 
 ```json
 {
