@@ -65,6 +65,11 @@ is missing, run the `setup` skill: never install or download anything.
    given by the user describes a track, never copy its melody. End the song so that it leads
    back to its start, since it loops.
 
+   Phone and laptop speakers play almost nothing under about 200 Hz: a bass or drum part that
+   must be heard there also needs energy between about 200 and 600 Hz (picked bass, low toms).
+   In gameplay music, keep the beat going through every section unless a break is wanted: a
+   section without it is heard as a hole.
+
    With a direction file, check the song before rendering, after the cautions of steps 3 (names)
    and 4 (Python code, `python` on Windows). Fix a `FAIL` in the song, or ask the user before
    changing the direction (unattended: never change it):
@@ -100,17 +105,15 @@ is missing, run the `setup` skill: never install or download anything.
    Song, `-o` and `--soundfont` paths are absolute or relative to the project folder; outside it, a
    SoundFont is matched in the manifest by file name (give its full path, not a symlink to it).
 
-   Each instrument is rendered to its own stem,
-   the stems are mixed, the mix is set to the music loudness target and encoded, then checked
-   with `scripts/measure.py --category music --loop`.
-
    For layers the game can stack or fade, or variants (faster, transposed), use the
    `music-adaptive` skill.
 
 5. **Balance** with a `MIX` dictionary in the song file, the gain of an instrument in dB (0
    when absent): `MIX = {"drums": -3, "lead": 2}`.
-6. **Fix a failed check** (exit 1: nothing is written or recorded):
+6. **Fix a failed check** (exit 1: nothing is written or recorded, so an older file of that name
+   stays: look at the exit code before you hand over or reuse the file):
    - `true peak`: lower the gain of the loudest instrument, often the drums;
+   - `dc offset`: one instrument usually causes it, often a synth bass: change its program;
    - `leading silence` or `trailing silence`: start and end the song with notes, not rests;
    - `loop seam`: make the last bar lead into the first.
 7. **Hand over** the file. You cannot hear it: never say it sounds good. Give it as a Markdown link
@@ -120,8 +123,10 @@ is missing, run the `setup` skill: never install or download anything.
    what to listen for (loop point, balance), and the chosen instruments (General MIDI name and
    program, drum kit) with their style, the SoundFont, the tempo and who chose the melody (the
    user or you), so that the user can ask for others. Name the style and
-   mood of the direction used, or say that the project has no audio direction. If the user hears
-   clipping or dropouts the measurements do not show, check the file before changing the song,
-   since playback in a virtual machine often stutters:
+   mood of the direction used, or say that the project has no audio direction. If the user finds
+   the music too high or shrill, move the melody and arpeggios down an octave in every section,
+   layer and track that plays them (capping only the top notes is too little), and replace a
+   bright program. If the user hears clipping or dropouts the measurements do not show, check
+   the file before changing the song, since playback in a virtual machine often stutters:
    `ffmpeg -hide_banner -i "<file>" -af astats=measure_perchannel=none,silencedetect=n=-60dB:d=0.02 -f null -`
    (a peak level under 0 dB, a flat factor of 0 and no `silence_start` mean a clean file).

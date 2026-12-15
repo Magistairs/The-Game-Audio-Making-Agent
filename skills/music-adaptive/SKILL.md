@@ -1,6 +1,6 @@
 ---
 name: music-adaptive
-description: Use when the user wants adaptive or interactive game music, that is layers a game can stack or fade (base, percussion, lead), variants of one loop (faster, slower, transposed), or a track set of different tracks a game switches between on a bar line (stages, boss). Renders them from songs written as code (FluidSynth and ffmpeg), measures each OGG and records its licence.
+description: Use when the user wants adaptive or interactive game music, that is layers a game can stack or fade (base, percussion, lead), variants of one loop (faster, slower, transposed), or a track set of different tracks a game switches between on a bar line. Renders them from songs written as code (FluidSynth and ffmpeg), measures each OGG and records its licence.
 ---
 
 # Adaptive music: layers, variants and track sets
@@ -10,10 +10,17 @@ is missing, run the `setup` skill: never install or download anything.
 
 Choose by what the game reacts with:
 
-- **Layers**: the same music gets fuller or thinner (intensity).
+- **Layers**: the same music gets fuller or thinner (intensity), or goes on unchanged under a
+  part added while an event lasts (a boss is alive).
 - **Variants**: the same music, faster or transposed.
-- **Track set**: the game leaves one piece of music for a different one (the next stage of a
-  run, a boss arrives). Go to [Track sets](#track-sets).
+- **Track set**: the game leaves one piece of music for a clearly different one (another place,
+  another melody). Go to [Track sets](#track-sets).
+
+When the request names stages or a boss, ask before composing whether the music must change or
+stay the same and get heavier, even if a ticket already lists tracks. Tracks that would share
+theme, chords and tempo are heard as one piece: make them layers of one song. When nobody can
+answer, follow the ticket and say so. A track set takes no `LAYERS`: render each layered song on
+its own.
 
 Menu music hands over to no track on a bar line: make it with `music-soundfont`.
 
@@ -52,17 +59,21 @@ command: stop and ask the user to rename the file.
    DC offset, loop seam and total silence only: it is quieter than the loop by design and may rest.
 4. **Fix a failed check** (exit 1: nothing at all is written or recorded) as in step 6 of
    `music-soundfont`. A layer that is entirely silent needs notes, or another grouping.
-5. **Hand over** every file: the full loop, each layer and each variant. You cannot hear them:
-   never say they sound good. Give each as a Markdown link to its absolute path
-   (`[theme-fast.ogg](file:///abs/path/theme-fast.ogg)`, never a bare URL) and, in an
-   interactive session, offer to play them
-   (`ffplay -nodisp -autoexit -loop 2 "<file>"` to hear the seam). Report the measured values
-   of the full loop and the variants (the render prints none for a layer that passes), the
-   chosen instruments, style and mood, as in step 7 of `music-soundfont`. Ask the user to listen
-   to the layers alone and together, and to each variant.
+5. **Hand over** every file as in step 7 of `music-soundfont` (absolute Markdown links, offer to
+   play them, never a verdict on the sound): the full loop, each layer and each variant. The
+   render prints no measured values for a layer that passes. Ask the user to listen to the
+   layers alone and together, and to each variant.
 
-Playing, fading and syncing the layers is the game's work: start them together and keep them
-running, changing only their volume. This plugin ships no playback code.
+   **Preview the changes** when the game will fade layers or switch tracks, since separate loops
+   do not let the user hear a hand-over: with ffmpeg, make one OGG outside the game's assets,
+   about 10 s per state (song alone, layer added, layer gone, next track), at the volumes and
+   fades the game will use, its peak under 0 dB. Give it a descriptive English name, since users
+   share previews, and list the second of each change.
+
+Playing, fading and syncing the layers is the game's work (this plugin ships no playback code):
+start them together and keep them running, changing only their volume, from a bar line. A layer
+that leaves fades out over a few bars, since a cut is heard as a drop. A decoded stereo loop
+takes about 0.4 MB per second in Web Audio: on a phone, load only what plays and what comes next.
 
 ## Track sets
 
@@ -92,8 +103,7 @@ running, changing only their volume. This plugin ships no playback code.
    It writes `run.json` and one `run-<track>.ogg` per track, each checked with
    `scripts/measure.py --category music --loop` and recorded in the licence manifest. A failed
    check (exit 1) writes nothing: fix it as in step 4 above.
-4. **Hand over** as in step 5 above: each loop and the manifest. Ask the user to listen to
-   each loop, and to the switches once the game plays them.
+4. **Hand over** as in step 5 above: each loop, the manifest and the preview of the switches.
 
 ### How a game switches tracks
 

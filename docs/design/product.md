@@ -227,7 +227,8 @@ Plus one shared measurement tool used by every process. SFX synthesis is not reb
   measured values and what to listen for, with the style and mood of the audio direction used
   (or that the project has none). `music-soundfont` also names the instruments, the SoundFont, the
   tempo and who chose the melody (the user or the agent), and `music-adaptive` asks the user to hear the layers alone
-  and together, each variant, and each loop of a track set. When the
+  and together, each variant, and each loop of a track set, and gives one preview OGG that plays
+  the layer changes or track switches, with the time of each. When the
   user hears clipping or
   dropouts that the measurements do not show, `music-soundfont` first checks the file with
   one ffmpeg command, since playback in a virtual machine often stutters.

@@ -153,9 +153,9 @@ python3 scripts/score.py examples/night_walk.py -o night_walk_low.mid --transpos
 
 ## Track sets
 
-A track set is several songs a game switches between on a bar line, for example one per stage
-of a run and one for a boss. It has one [song file](#keys-of-song) per track, and a set file
-that defines `SET` instead of `SONG`:
+A track set is several different songs a game switches between on a bar line, for example a
+stage and a boss with its own theme ([layers](#layers) suit one song that gets heavier). It has
+one [song file](#keys-of-song) per track, and a set file that defines `SET` instead of `SONG`:
 
 ```python
 # audio/src/run.py
