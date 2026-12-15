@@ -450,8 +450,7 @@ def main(argv=None):
     )
     parser.add_argument(
         "--soundfont",
-        help=f"SoundFont listed in the manifest: its file name, with or without extension, or "
-        f"a path, {relative}. Outside the project, the manifest matches it by file name. "
+        help=f"SoundFont: a file name, with or without extension, or a path, {relative}. "
         "Optional when the manifest has one SoundFont",
     )
     parser.add_argument(
