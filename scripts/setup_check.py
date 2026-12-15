@@ -84,16 +84,16 @@ def main(argv=None):
     if not project.is_dir():
         parser.error(f"{project}: not a folder")
 
-    soundfonts = installed_soundfonts(project)
     # A broken manifest must not hide the state of the tools.
+    readable = True
     try:
-        licensed = {e["path"] for e in licences.licensed_soundfonts(project)}
+        licences.load(project)
     except ValueError as error:
         print(f"{project / licences.MANIFEST}: cannot be read ({error}), fix it first")
-        licensed = set()
+        readable = False
     present = {name: has_tool(name) for name in ("fluidsynth", "ffmpeg", "node", "plinkfx")}
     present["mido"] = importlib.util.find_spec("mido") is not None
-    present["soundfont"] = any(licences.manifest_path(project, f) in licensed for f in soundfonts)
+    present["soundfont"] = bool(installed_soundfonts(project))
 
     for name, found in present.items():
         state = "ok" if found else "missing"
@@ -101,22 +101,10 @@ def main(argv=None):
         if name == "plinkfx" and not present["node"]:
             state = "needs Node.js" if found else "missing, needs Node.js"
         print(f"{name}: {state}")
-        # An installed SoundFont needs a licence entry, not an install: see below.
-        if not found and not (name == "soundfont" and soundfonts):
+        if not found:
             linux, windows = tools.INSTALL_LINES[name]
             print(f"  Linux: {linux}\n  Windows: {windows}")
-
-    if not present["soundfont"] and soundfonts:
-        python = "python" if sys.platform == "win32" else "python3"
-        script = tools.PLUGIN_ROOT / "scripts" / "licences.py"
-        for soundfont in soundfonts:
-            print(f"  installed, without a licence entry: {soundfont}")
-        print(
-            f'  record one: {python} "{script}" add "{project}" "<file>" --kind soundfont'
-            ' --source "<where it comes from>" --licence "<its licence>"'
-            ' --attribution "<credit, or empty>"'
-        )
-    return 0 if all(present.values()) else 1
+    return 0 if readable and all(present.values()) else 1
 
 
 if __name__ == "__main__":

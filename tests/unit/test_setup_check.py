@@ -26,23 +26,14 @@ def test_lists_every_item_and_fails_with_install_lines_when_one_is_missing(monke
     monkeypatch.setattr(setup_check.importlib.util, "find_spec", lambda name: object())
     items = ("fluidsynth", "ffmpeg", "node", "plinkfx", "mido", "soundfont")
 
-    # No SoundFont installed: the install lines, no record command.
+    # No SoundFont installed: the install lines.
     assert setup_check.main([str(game)]) == 1
     out = capsys.readouterr().out
     assert "soundfont: missing" in out
     assert all(line in out for line in tools.INSTALL_LINES["soundfont"])
-    assert "record one" not in out
 
-    # A SoundFont without a licence entry does not count: the record command, no install lines.
+    # An installed SoundFont is ok at once, with no manifest entry and no record command.
     (fonts / "gm.sf2").touch()
-    assert setup_check.main([str(game)]) == 1
-    out = capsys.readouterr().out
-    assert "soundfont: missing" in out
-    assert not any(line in out for line in tools.INSTALL_LINES["soundfont"])
-    assert str(fonts / "gm.sf2") in out
-    assert '--attribution "<credit, or empty>"' in out
-
-    licences.add(game, fonts / "gm.sf2", "soundfont", "test", "MIT")
     assert setup_check.main([str(game)]) == 0
     assert capsys.readouterr().out.splitlines() == [f"{item}: ok" for item in items]
 
@@ -82,12 +73,7 @@ def test_lists_a_soundfont_once_when_a_symlink_points_to_it(monkeypatch, tmp_pat
     (fonts / "default-GM.sf2").symlink_to(fonts / "gm.sf2")
     monkeypatch.setattr(setup_check, "SOUNDFONT_DIRS", [fonts])
 
-    setup_check.main([str(game)])
-    lines = capsys.readouterr().out.splitlines()
-
-    assert [line for line in lines if "installed, without a licence entry" in line] == [
-        f"  installed, without a licence entry: {fonts / 'gm.sf2'}"
-    ]
+    assert setup_check.installed_soundfonts(game) == [fonts / "gm.sf2"]
 
 
 @pytest.mark.skipif(sys.platform == "win32", reason="Windows forbids a newline or a colon in a file name")
@@ -104,20 +90,8 @@ def test_skips_a_soundfont_whose_name_is_unsafe_in_a_shell_command(monkeypatch, 
 
     skipped = [line for line in lines if line.startswith(f"skipped a SoundFont in {fonts} because of its name, rename it")]
     assert len(skipped) == 2
-    assert not any("$(" in line or line.startswith("soundfont: ok") for line in lines)
-    assert [line for line in lines if "installed, without a licence entry" in line] == [
-        f"  installed, without a licence entry: {fonts / 'plain.sf2'}"
-    ]
-    assert any("record one" in line for line in lines)
-
-
-def test_the_credits_known_by_the_setup_skill_are_safe_in_the_record_command():
-    text = (tools.PLUGIN_ROOT / "skills" / "setup" / "SKILL.md").read_text(encoding="utf-8")
-    rows = [line.strip().strip("|").split("|") for line in text.splitlines() if ".sf2`" in line or "MuseScore" in line]
-    values = [cell.strip() for row in rows if len(row) == 3 for cell in row[1:]]
-
-    assert len(values) == 4
-    assert not [value for value in values if any(map(setup_check.is_unsafe, value))]
+    assert not any("$(" in line for line in lines)
+    assert setup_check.installed_soundfonts(game) == [fonts / "plain.sf2"]
 
 
 def test_python_version_check_exits_on_old_version(monkeypatch, capsys):

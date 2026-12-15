@@ -535,12 +535,12 @@ def test_a_name_that_matches_two_files_lists_them(capsys, commands, fonts):
 
 
 @pytest.mark.parametrize("recorded", ["system/gm.sf2", "audio/gm.sf2", "font.sf2"])
-def test_uses_the_only_licensed_soundfont_when_omitted(tmp_path, capsys, commands, fonts, recorded):
+@pytest.mark.parametrize("licence", ["MIT", " "])
+def test_uses_the_only_soundfont_when_omitted(tmp_path, capsys, commands, fonts, recorded, licence):
     font = tmp_path / recorded
     font.parent.mkdir(exist_ok=True)
     font.touch()
-    licences.add(tmp_path, font, "soundfont", "a package", "MIT")
-    licences.add(tmp_path, "unlicensed.sf2", "soundfont", "a package", " ")
+    licences.add(tmp_path, font, "soundfont", "a package", licence)
 
     assert render_music.main([".", "song.py", *ARGS[3:]]) == 0
 
@@ -561,16 +561,51 @@ def test_an_omitted_soundfont_needs_exactly_one_entry(tmp_path, capsys, commands
     assert commands == ([], [])
 
 
-@pytest.mark.parametrize("licence, manifest", [(None, None), (" ", None), (None, "{}"), (None, '{"files": [1]}')])
-def test_stops_without_a_soundfont_licence(tmp_path, capsys, commands, licence, manifest):
-    if licence:
-        licences.add(tmp_path, "font.sf2", "soundfont", "a package", licence)
-    if manifest:
-        (tmp_path / licences.MANIFEST).write_text(manifest, encoding="utf-8")
+@pytest.mark.parametrize("manifest", ["{}", '{"files": [1]}'])
+def test_stops_on_a_broken_manifest(tmp_path, capsys, commands, manifest):
+    (tmp_path / licences.MANIFEST).write_text(manifest, encoding="utf-8")
 
     assert render_music.main([".", *ARGS]) == 2
 
     (line,) = capsys.readouterr().err.splitlines()
-    assert line.startswith(f"{licences.MANIFEST}: " if manifest else "font.sf2: no licence entry")
+    assert line.startswith(f"{licences.MANIFEST}: ")
     assert commands == ([], [])
     assert not (tmp_path / "assets").exists()
+
+
+@pytest.mark.parametrize("stated", [False, True])
+def test_renders_with_a_soundfont_that_has_no_licence_entry(monkeypatch, tmp_path, commands, stated):
+    monkeypatch.setattr(render_music.measure, "main", lambda argv: 0)
+    if stated:  # an entry with an empty licence is used as it is
+        licences.add(tmp_path, "font.sf2", "soundfont", "a package", " ", "Credit")
+
+    assert render_music.main([".", *ARGS]) == 0
+
+    entries = {e["path"]: e for e in licences.load(tmp_path)}
+    assert entries["assets/audio/loop.ogg"]["licence"].strip() == ""
+    assert entries["font.sf2"]["kind"] == "soundfont"
+    assert entries["font.sf2"]["licence"].strip() == ""
+    assert entries["font.sf2"]["attribution"] == ("Credit" if stated else "")
+    assert entries["assets/audio/loop.ogg"]["soundfonts"] == ["font.sf2"]
+
+
+def test_a_failed_render_without_a_licence_entry_leaves_the_project_unchanged(
+    monkeypatch, tmp_path, commands
+):
+    monkeypatch.setattr(render_music.measure, "main", lambda argv: 1)
+
+    assert render_music.main([".", *ARGS]) == 1
+
+    assert not (tmp_path / licences.MANIFEST).exists()
+
+
+def test_a_track_set_adds_the_missing_soundfont_entry(monkeypatch, tmp_path, commands):
+    monkeypatch.setattr(render_music.measure, "main", lambda argv: 0)
+    (tmp_path / "set.py").write_text(
+        'SET = {"tempo": 120, "tracks": {"a": "song.py"}}\n', encoding="utf-8"
+    )
+
+    assert render_music.main([".", "set.py", "--soundfont", "font.sf2", "-o", "set.json"]) == 0
+
+    entries = {e["path"]: e for e in licences.load(tmp_path)}
+    assert entries["font.sf2"]["licence"] == "" and entries["set-a.ogg"]["licence"] == ""

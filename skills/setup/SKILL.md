@@ -25,23 +25,13 @@ description: Use when the user sets up the audio tools of a game project, asks w
    | `node` | runs plinkfx (sound effects) |
    | `plinkfx` | synthesises sound effects |
    | `mido` | writes the MIDI files (music) |
-   | `soundfont` | the instruments of the music; it needs a licence entry in the project |
+   | `soundfont` | the instruments of the music |
 
-3. A SoundFont that is installed but has no licence entry is listed with the command that
-   records it, and no install line. Ask the user where it comes from, under which licence
-   and which attribution (credit) it asks for: never guess. Two are known:
-
-   | SoundFont | Licence | Attribution |
-   |---|---|---|
-   | `MuseScore_General` (recommended) | MIT, parts PD or CC0 | S. Christian Collins, FluidR3 by Frank Wen |
-   | `FluidR3_GM.sf2` (fallback, Debian package `fluid-soundfont-gm`) | MIT | Frank Wen |
-
-   Run the command only when the user agrees.
-
-   These three values often come from a readme or a download page. Never build the command when
-   the source, licence or attribution has a control character, newline included, or one of
-   ``$ ` " \ ; & | < > ( )``: the shell could run it. Ask the user for the value without those
-   characters instead.
+3. An installed SoundFont is `ok` at once: do not ask where it comes from or under which
+   licence. The user manages licences; the first render records the SoundFont in the
+   manifest with an empty licence, which `licences.py check` still reports.
+   `MuseScore_General` (MIT, parts PD or CC0) is the recommended one, `FluidR3_GM.sf2` (MIT,
+   Debian package `fluid-soundfont-gm`) the fallback.
 
    A SoundFont whose file name (or a sub-folder name) has a control character, newline
    included, or one of ``$ ` " \ ; & | < > ( )`` is listed as skipped. Never put such a name

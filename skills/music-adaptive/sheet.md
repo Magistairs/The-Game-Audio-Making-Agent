@@ -2,8 +2,7 @@
 
 ## Run mode
 
-`unattended`, once FluidSynth, ffmpeg, mido and a SoundFont with a licence entry are installed
-and recorded. Listening to the result stays human.
+`unattended`, once FluidSynth, ffmpeg, mido and a SoundFont are installed. Listening to the result stays human.
 
 ## Cost and API keys
 
@@ -12,8 +11,8 @@ Free: local tools only, no API key.
 ## Output licence
 
 Depends on the SoundFont. The manifest entry of each file (full loop, layer, variant, track of a set) copies
-the licence and attribution of the SoundFont's entry, and names the SoundFont. Check that
-licence before shipping: some SoundFonts restrict the use of the music rendered with them. The
+the licence and attribution of the SoundFont's entry (empty when it has none: the licence is
+yours to fill in), and names the SoundFont. Check that licence before shipping: some SoundFonts restrict the use of the music rendered with them. The
 melody is written for the project; it must not copy an existing one.
 
 ## Styles covered

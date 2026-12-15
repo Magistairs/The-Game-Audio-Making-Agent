@@ -30,8 +30,8 @@ def has_licence(entry):
     return bool(str(entry.get("licence") or "").strip())
 
 
-def licensed_soundfonts(project):
-    return [e for e in load(project) if e.get("kind") == "soundfont" and has_licence(e)]
+def soundfont_entries(project):
+    return [e for e in load(project) if e.get("kind") == "soundfont"]
 
 
 def add(project, file, kind, source, licence, attribution="", soundfonts=(), category=None, loop=False):
@@ -163,6 +163,9 @@ def credits(project):
                 complete = False
         own = set()
         for entry in owed:
+            if not has_licence(entry):
+                gaps.add((entry["path"], "empty licence"))
+                complete = False
             # One line each, even when the manifest wraps the text.
             attribution = " ".join(str(entry.get("attribution") or "").split())
             if attribution:
