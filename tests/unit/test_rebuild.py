@@ -54,6 +54,32 @@ def test_check_changes_nothing_and_a_run_replaces_the_changed_file(tmp_path, mon
     assert capsys.readouterr().out == "assets/audio/coin.ogg: same\n"
 
 
+def test_a_song_rendered_with_an_unlicensed_soundfont_is_not_skipped(tmp_path, monkeypatch, capsys):
+    import render_music
+
+    (tmp_path / "song.py").write_text("", encoding="utf-8")
+    file = "assets/audio/loop.ogg"
+    licences.add(tmp_path, "font.sf2", "soundfont", "", "")
+    licences.add(tmp_path, file, "music", "song.py", "", "", ["font.sf2"], "music", True)
+    seen = []
+
+    def render(project, song, soundfont, output, destination):
+        seen.append((song, soundfont, output))
+        (destination / output).parent.mkdir(parents=True)
+        (destination / output).write_bytes(b"new")
+        licences.add(destination, output, "music", song, "", "", [soundfont], "music", True)
+        return 0
+
+    monkeypatch.setattr(render_music, "render", render)
+    monkeypatch.setattr(measure, "measure", lambda path, loop, targets: (dict(VALUES), False))
+    monkeypatch.setitem(VALUES, "integrated loudness", -18.0)
+
+    assert rebuild.main([str(tmp_path), "--check"]) == 1
+
+    assert seen == [("song.py", "font.sf2", file)]
+    assert capsys.readouterr().out.startswith(f"{file}: changed")
+
+
 def test_a_loop_of_a_track_set_is_skipped(tmp_path, capsys):
     (tmp_path / "set.py").write_text("SET = {}", encoding="utf-8")
     (tmp_path / "font.sf2").touch()

@@ -161,6 +161,20 @@ def test_credits_gives_no_line_for_a_cc0_sound(tmp_path, capsys):
     assert credits(tmp_path, capsys) == (0, [], ["files that need no credit: 1"])
 
 
+def test_credits_reports_an_empty_licence_as_a_gap(tmp_path, capsys):
+    shipped(tmp_path, "assets/audio/hit.ogg", licence=" ")
+    shipped(tmp_path, "assets/audio/loop.ogg", "gm.sf2")
+    add(tmp_path, "gm.sf2", "soundfont", "")
+
+    assert credits(tmp_path, capsys) == (
+        1, [], [
+            "files that need no credit: 0",
+            "assets/audio/hit.ogg: empty licence",
+            "gm.sf2: empty licence",
+        ],
+    )
+
+
 def test_credits_names_a_loop_and_its_soundfont(tmp_path, capsys):
     project = tmp_path / "game"
     soundfont = tmp_path / "system" / "gm.sf2"

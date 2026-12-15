@@ -82,9 +82,10 @@ Every process:
 - **runs locally and for free**: no API key, no account, no network once installed;
 - **measures its output** (true peak, loudness, leading and trailing silence, loop seam) and
   refuses to write a file that fails. Sound effects are corrected first (gain, silence trim);
-- **records the licence** of every file it writes, and of every SoundFont it used, in
-  `audio-licences.json` at the root of your project
-  (`python3 scripts/licences.py credits <project>` prints the credit lines your game owes);
+- **records** every file it writes, and every SoundFont it used, in `audio-licences.json` at the
+  root of your project, with the licence of its SoundFont, or an empty one that you fill in
+  (`python3 scripts/licences.py credits <project>` prints the credit lines your game owes and
+  the gaps);
 - **has a sheet** (`skills/<process>/sheet.md`) that states its run mode, cost, output
   licence, styles covered and how its output is checked, so that you or an agent can choose
   a process from facts.
@@ -137,9 +138,10 @@ versioned cache path that changes on update). Run that line.
 Open Claude Code in your game project and ask, in your own words:
 
 1. **"Set up the audio tools."** The `setup` skill checks FluidSynth, ffmpeg, mido, Node.js,
-   plinkfx and your SoundFonts, and lists what is missing with the install line for your system. A
-   SoundFont must be recorded in the licence manifest before it is used: the skill asks you
-   for its source, licence and credit, and records them when you agree.
+   plinkfx and your SoundFonts, and lists what is missing with the install line for your system. An
+   installed SoundFont is used at once: the plugin never asks for its licence. The licences are
+   yours to manage: the first render records the SoundFont with an empty licence, which
+   `licences.py check` reports until you fill it in.
 2. **"Add a coin pickup sound."** The `sfx-plinkfx` skill picks a sound from the plinkfx
    catalogue and writes it to `assets/audio/` as WAV and OGG. When none fits, it writes a
    recipe of your project in `audio/sfx/` and changes it from what you hear.

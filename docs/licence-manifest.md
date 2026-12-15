@@ -30,11 +30,15 @@ of every audio file and SoundFont.
 | `path` | relative to the project root, with `/`; only the file name for a file outside the project (an installed SoundFont) |
 | `kind` | `sfx`, `music` or `soundfont` |
 | `source` | where the file comes from: recipe or score, pack, URL, package |
-| `licence` | its licence; never empty |
+| `licence` | its licence; empty when nobody stated it (a SoundFont the plugin recorded itself): `check` reports it and `credits` lists it as a gap |
 | `attribution` | the credit the licence asks for, or empty |
 | `soundfonts` | only on a file rendered through SoundFonts: their `path` values |
 | `category` | optional: the category of `scripts/measure_targets.json` the file is measured against (`ui`, `impact`, `music`) |
 | `loop` | optional, `true` when the file loops; absent means it does not |
+
+`render_music.py` renders with a SoundFont that has no entry, or an empty licence. After a
+render that passes, it adds the missing SoundFont entry with an empty licence and no source; an
+existing entry is never changed, and its licence and attribution are copied to the files.
 
 The process scripts write `category` and `loop`. A layer of a layered song has `loop` but no
 `category`: it is quieter than the mix by design, so it has no loudness target.
@@ -81,7 +85,8 @@ and stderr says how many files need no credit. `--output <file>` writes the line
 (absolute, or relative to the project) instead of stdout.
 
 It exits 1, after printing what it could, with one stderr line per gap, worded as in `check`: a
-file without an entry, a `soundfonts` name without an entry, or a broken manifest or
+file without an entry, a `soundfonts` name without an entry, a file or SoundFont with an empty
+licence (not counted among the files that need no credit), or a broken manifest or
 `soundfonts` list. It does not look for the other problems of `check`: run that first.
 
 ## Rebuilding
@@ -99,7 +104,7 @@ that made it, and needs these keys:
 | `sfx` | `category` | `ui` or `impact` |
 | `music` | `source` | the path of a song `.py` file of the project |
 | `music` | `category` | `music` |
-| `music` | `soundfonts` | exactly one SoundFont, which has its own licensed entry |
+| `music` | `soundfonts` | exactly one SoundFont (its licence may be empty) |
 
 An entry missing one of them is skipped with the name of the key: nothing is guessed. Its `path`
 must be relative to the project. The file name of a sound effect must be the one its source gives
