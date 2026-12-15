@@ -182,7 +182,7 @@ Plus one shared measurement tool used by every process. SFX synthesis is not reb
   source (`.json` or `.py`) is missing, and a malformed manifest, without a traceback
   ([licence-manifest.md](../licence-manifest.md)). `credits` prints the unique, sorted credit
   lines (`<attribution> (<licence>)`) the game owes for its audio files and their SoundFonts,
-  or writes them to a file with `--output`; it exits 1 on a file or SoundFont without an entry.
+  or writes them to a file with `--output`; it exits 1 on a file or SoundFont without an entry or a licence.
 - **Rebuild** (`scripts/rebuild.py`, see
   [licence-manifest.md](../licence-manifest.md#rebuilding)): renders every `sfx` and `music`
   entry of a project's manifest again from its recorded source, with the script that made it,

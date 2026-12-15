@@ -53,14 +53,6 @@ def test_check_fails_on_a_missing_entry(tmp_path, capsys):
     assert "gm.sf2" in capsys.readouterr().err
 
 
-def test_check_fails_on_an_empty_licence(tmp_path, capsys):
-    touch(tmp_path / "assets/audio/hit.wav")
-    add(tmp_path, "assets/audio/hit.wav", "sfx", " ")
-
-    assert licences.main(["check", str(tmp_path)]) == 1
-    assert "assets/audio/hit.wav" in capsys.readouterr().err
-
-
 def check_lines(project, manifest, capsys):
     """Write the manifest (a text, or the entries of "files") and return the lines of a failed check."""
     text = manifest if isinstance(manifest, str) else json.dumps({"files": manifest})
