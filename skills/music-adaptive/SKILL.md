@@ -22,8 +22,8 @@ character, newline included, or one of ``$ ` " \ ; & | < > ( )``, never put it i
 command: stop and ask the user to rename the file.
 
 1. **Write the song** as in steps 1 to 3 of
-   `${CLAUDE_PLUGIN_ROOT}/skills/music-soundfont/SKILL.md` (instruments from the style, song
-   file, an installed SoundFont). Its `MIX` balance applies too.
+   `${CLAUDE_PLUGIN_ROOT}/skills/music-soundfont/SKILL.md` (brief and choices, song file,
+   SoundFont). Its `MIX` balance applies too.
 2. **Declare what the game needs** next to `SONG`, only what was asked for (format: *Layers*
    and *Variants* in `${CLAUDE_PLUGIN_ROOT}/docs/score-format.md`):
 
@@ -54,8 +54,8 @@ command: stop and ask the user to rename the file.
    `music-soundfont`. A layer that is entirely silent needs notes, or another grouping.
 5. **Hand over** every file: the full loop, each layer and each variant. You cannot hear them:
    never say they sound good. Give each as a Markdown link to its absolute path
-   (`[theme-fast.ogg](file:///abs/path/theme-fast.ogg)`; a bare URL is often not clickable in
-   a terminal) and, in an interactive session, offer to play them
+   (`[theme-fast.ogg](file:///abs/path/theme-fast.ogg)`, never a bare URL) and, in an
+   interactive session, offer to play them
    (`ffplay -nodisp -autoexit -loop 2 "<file>"` to hear the seam). Report the measured values
    of the full loop and the variants (the render prints none for a layer that passes), the
    chosen instruments, style and mood, as in step 7 of `music-soundfont`. Ask the user to listen
@@ -66,9 +66,10 @@ running, changing only their volume. This plugin ships no playback code.
 
 ## Track sets
 
-1. **Write one song per track** (step 1 above) with the same `tempo` and `metre`, a whole
-   number of bars each, without `LAYERS` or `VARIANTS`. Write them for each other: the same
-   key, or keys that can follow one another.
+1. **Write one song per track** (step 1 above), a whole number of bars each, without `LAYERS`
+   or `VARIANTS`. The whole set has one SoundFont, `tempo` and `metre`: have the user choose
+   them once, and only the rest per track. Write the songs for each other: the same key, or
+   keys that can follow one another.
 2. **Write the set file** (format and rules: *Track sets* in
    `${CLAUDE_PLUGIN_ROOT}/docs/score-format.md`). `switch_bars` sets how long the game may
    wait before it switches: 1 bar by default, more to keep musical phrases whole.
@@ -126,4 +127,4 @@ function switchTo(name, buffer) {  // buffer: the decoded file of manifest.track
 ```
 
 The example does not handle a second request before the switch happens: the game must ignore
-or queue it. This plugin ships no playback code.
+or queue it.
