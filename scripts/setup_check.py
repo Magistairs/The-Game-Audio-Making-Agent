@@ -93,7 +93,8 @@ def main(argv=None):
         readable = False
     present = {name: has_tool(name) for name in ("fluidsynth", "ffmpeg", "node", "plinkfx")}
     present["mido"] = importlib.util.find_spec("mido") is not None
-    present["soundfont"] = bool(installed_soundfonts(project))
+    soundfonts = installed_soundfonts(project)
+    present["soundfont"] = bool(soundfonts)
 
     for name, found in present.items():
         state = "ok" if found else "missing"
@@ -101,6 +102,9 @@ def main(argv=None):
         if name == "plinkfx" and not present["node"]:
             state = "needs Node.js" if found else "missing, needs Node.js"
         print(f"{name}: {state}")
+        if name == "soundfont":
+            for path in soundfonts:
+                print(f"  {path}")
         if not found:
             linux, windows = tools.INSTALL_LINES[name]
             print(f"  Linux: {linux}\n  Windows: {windows}")
