@@ -83,13 +83,12 @@ Anti-pillars:
   root ([licence-manifest.md](../licence-manifest.md)).
 - The user chooses the sound of each track: genre, SoundFont, instruments, tempo, and melody
   (typed as notes) if they have one. `music-soundfont` proposes 2 or 3 options that fit the
-  genre, plus "choose for me" ([decision](decisions.md)). Decided, not built yet: see
-  `music-soundfont` in [Main features](#main-features) for what the skill does today.
+  genre, plus "choose for me" ([decision](decisions.md)). `music-soundfont` asks for them in an
+  interactive session; unattended, it asks nothing (see [Main features](#main-features)).
 - The choices made for a style are recorded in the project's `audio/audio-direction.json`
   ([audio-direction.md](../audio-direction.md)). For a later track of that style they are the
   defaults, proposed first so that the tracks of a game match; the user may change them for one
-  track, and a different choice may be recorded as another style (the change for one track is
-  not built yet: today the skill holds each song to the style). Unattended, the music skills use
+  track, and a different choice may be recorded as another style. Unattended, the music skills use
   the file as it is and never write or change it.
 - No agents and no hooks, so the context cost stays small.
 
@@ -132,9 +131,12 @@ Plus one shared measurement tool used by every process. SFX synthesis is not reb
   unattended, taking it from the design documents or assuming it and saying so. It takes
   the SoundFont, instruments, tempo range and key from the audio direction file; without one, it
   proposes them to the user and records them once agreed (unattended, it picks instruments that
-  fit the style). It then writes the song, with a melody of its own. The choice of SoundFont,
-  instruments, tempo and typed melody for each track, with 2 or 3 options and "choose for me"
-  (see [Interface](#interface)), is not built yet. Moods of one theme that the game crossfades between are written from the
+  fit the style). In an interactive session it then has the user choose, for each track, the
+  genre, SoundFont, instruments and tempo (2 or 3 options and "choose for me", one answer may
+  hand over the rest) and optionally a typed melody (notes such as `C4 D4 E4`) that becomes the
+  song's theme; it skips what the request settles, offers no choice that breaks the crossfade
+  of two loops, and asks no licence question (see [Interface](#interface)). It then writes the
+  song, with a melody of its own when none was typed. Moods of one theme that the game crossfades between are written from the
   first song file: same key, chord progression bar for bar, tempo (or a 2:1 ratio), loop length
   and theme, with another arrangement. The script renders it to
   MIDI, then each instrument to a 32-bit float stem with FluidSynth (at most 4 stems at a time,
