@@ -11,7 +11,7 @@
 ## When the full suite runs
 
 Unit tests run on every PR (`toolchain.test`), and CI (`.github/workflows/test.yml`) runs
-them on Linux and Windows with `claude plugin validate .` on every PR and push to `main`: no
+them on Linux and Windows with `claude plugin validate .` on every PR and push to `develop` or `main`: no
 agent runs the plugin validation itself. Functional tests need the installed tools and
 SoundFont, so the playtester (with the exact `toolchain.headless` command, no extra flag)
 and the human run them, not each PR. Listening is human, once per PR that touches sound.
