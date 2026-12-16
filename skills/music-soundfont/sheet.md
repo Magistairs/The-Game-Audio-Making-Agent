@@ -4,6 +4,8 @@
 
 Unattended, once FluidSynth, ffmpeg, mido and a SoundFont are installed. Listening to the result stays human. Recording a music style in
 `audio/audio-direction.json` needs the user; unattended, the file is never written or changed.
+The plugin lists its render scripts in `runnable-scripts.json`, at its root, for the program that
+runs the agent to read and allow: with one that reads it, there is no permission to add by hand.
 
 ## Cost and API keys
 
