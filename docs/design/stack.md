@@ -50,7 +50,8 @@ runs `npm ci`. No skill or script installs anything itself (#24, refused in PR #
 
 Distribution: `.claude-plugin/marketplace.json` and `plugin.json` in this repository
 (`claude-plugin`); the skills are also listed on skills.sh (`other` in `distribution`), which reads them from the
-repository.
+repository. Users install from `main`, the default branch, which holds published versions only;
+work is merged into `develop` ([decision](decisions.md)).
 
 ## Test strategy
 
