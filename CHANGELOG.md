@@ -13,14 +13,17 @@ The plugin is still a work in progress: expect changes.
 
 - **Added:** with `music-soundfont`, you choose the genre, SoundFont, instruments, tempo and
   melody of each track.
-- **Added:** the audio direction is agreed once; every song is then written and checked
-  against it, and a hand-over gives fuller details about the music.
+- **Added:** the agreed audio direction is recorded and proposed first as defaults, which you
+  may change for a track; songs that follow it are checked against it.
+- **Added:** a fuller hand-over gives the instruments, SoundFont, tempo and who chose the
+  melody.
 - **Changed:** a SoundFont with no licence entry can be used to render without being asked for
   one.
 - **Changed:** `music-adaptive` chooses the SoundFont, tempo and metre once for a whole track
   set.
-- **Changed:** the music skills ask first whether you want layers or a track set, offer a
-  preview of what they hand over, and think of phone speakers.
+- **Changed:** `music-adaptive` asks first whether you want layers or a track set when your
+  request names stages or a boss, and offers a preview of what it hands over.
+- **Changed:** the music skills think of phone speakers.
 
 ### Setup and rendering
 
