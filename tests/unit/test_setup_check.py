@@ -63,6 +63,22 @@ def test_lists_every_item_and_fails_with_install_lines_when_one_is_missing(monke
         out = capsys.readouterr().out
         assert f"cannot be read ({licences.MANIFEST}: " in out
         assert "plinkfx: ok" in out
+    (game / licences.MANIFEST).unlink()
+
+    # The plugin's declaration of its render scripts: missing, unusable, then without one script.
+    declaration = tmp_path / "runnable-scripts.json"
+    monkeypatch.setattr(setup_check, "RUNNABLE_SCRIPTS", declaration)
+    both = "does not list scripts/render_music.py, scripts/sfx_plinkfx.py:"
+    for text, reported in (
+        (None, both),
+        ("{", both),
+        ("[]", both),
+        ('{"scripts": ["scripts/render_music.py"]}', "does not list scripts/sfx_plinkfx.py:"),
+    ):
+        if text is not None:
+            declaration.write_text(text, encoding="utf-8")
+        assert setup_check.main([str(game)]) == 1
+        assert f"{declaration}: missing or incomplete, {reported}" in capsys.readouterr().out
 
 
 def test_lists_a_soundfont_once_when_a_symlink_points_to_it(monkeypatch, tmp_path, capsys):

@@ -16,6 +16,12 @@ description: Use when the user sets up the audio tools of a game project, asks w
    something is missing. On Python older than 3.12 it prints only `python: too old (X.Y, needs 3.12)`
    and exits 1.
 
+   It also checks `runnable-scripts.json`, at the root of this plugin: the list of the scripts
+   that unattended runs may call to render music and sound effects. It prints a line, and exits
+   1, only when that file is missing or does not list both render scripts. Tell the user that
+   the plugin's copy is incomplete: update or reinstall it. Rendering in an interactive session
+   still works.
+
 2. Explain the result to the user, in their language. For each missing item, say what it is
    for and give the install line of their system, as printed:
 
