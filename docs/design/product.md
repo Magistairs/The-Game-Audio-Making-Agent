@@ -92,6 +92,10 @@ Anti-pillars:
   defaults, proposed first so that the tracks of a game match; the user may change them for one
   track, and a different choice may be recorded as another style. Unattended, the music skills use
   the file as it is and never write or change it.
+- `runnable-scripts.json`, at the root of the plugin, lists the two render scripts
+  (`scripts/render_music.py`, `scripts/sfx_plinkfx.py`), so that a program that runs the agent
+  unattended can read it and allow them without a manual entry. It only declares them: it grants
+  no permission by itself, and the other scripts are not listed.
 - No agents and no hooks, so the context cost stays small.
 
 ## Main features
@@ -301,7 +305,10 @@ the project's audio folders or the usual system folders). It
 prints one `ok` or `missing` line per item, with the Linux and Windows install lines for a
 missing one, and installs nothing. An installed soundfont is `ok` at once, with or without a
 manifest entry, and the path of each one is listed under that line, so that the music skills can
-offer them; a licence manifest that cannot be read is reported and makes the check fail.
+offer them; a licence manifest that cannot be read is reported and makes the check fail. So does
+a `runnable-scripts.json` of the plugin (see [Interface](#interface)) that is missing or does not
+list both render scripts: the plugin is then to be updated or reinstalled, and an interactive
+session can still render.
 plinkfx normally comes with the plugin, since Claude Code
 installs its npm dependencies; a development checkout runs `npm ci` (see
 [stack.md](stack.md)).
