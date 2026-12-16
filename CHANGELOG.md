@@ -5,6 +5,39 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this
 project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v0.3.0] - 2026-12-16
+
+The plugin is still a work in progress: expect changes.
+
+### Music choices
+
+- **Added:** with `music-soundfont`, you choose the genre, SoundFont, instruments, tempo and
+  melody of each track.
+- **Added:** the agreed audio direction is recorded and proposed first as defaults, which you
+  may change for a track; songs that follow it are checked against it.
+- **Added:** a fuller hand-over gives the instruments, SoundFont, tempo and who chose the
+  melody.
+- **Changed:** a SoundFont with no licence entry can be used to render without being asked for
+  one.
+- **Changed:** `music-adaptive` chooses the SoundFont, tempo and metre once for a whole track
+  set.
+- **Changed:** `music-adaptive` asks first whether you want layers or a track set when your
+  request names stages or a boss, and offers a preview of what it hands over.
+- **Changed:** the music skills think of phone speakers.
+
+### Setup and rendering
+
+- **Added:** the setup check prints the path of each installed SoundFont.
+- **Added:** the render scripts are declared in `runnable-scripts.json`, so unattended runs can
+  use them, and the setup check verifies that file.
+- **Changed:** song, set, recipe and output file names are checked before a skill runs a
+  command with them.
+
+### Documentation
+
+- **Changed:** the design documents match the current behaviour of the plugin.
+- **Changed:** stale SoundFont licence wording is removed.
+
 ## [v0.2.1] - 2026-12-14
 
 A small update. The plugin is still a work in progress: expect changes.
@@ -78,4 +111,5 @@ A small update. The plugin is still a work in progress: expect changes.
 - **Changed:** Claude hands over audio files as clickable links to the OGG.
 - **Fixed:** the SoundFont download link for Windows.
 
+[v0.3.0]: https://github.com/Magistairs/The-Game-Making-Agent-Audio/compare/v0.2.1...v0.3.0
 [v0.2.1]: https://github.com/Magistairs/The-Game-Making-Agent-Audio/compare/5f291eb...v0.2.1
