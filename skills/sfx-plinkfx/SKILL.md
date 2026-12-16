@@ -52,9 +52,39 @@ the shell expands the command first.
 4. Ask the user to listen to the OGG file, as a Markdown link to its absolute path
    (`[name.ogg](file:///abs/path/name.ogg)`): a bare URL is often not clickable in a terminal,
    and some desktops do not open WAV files. In an interactive session, offer to play it
-   (`ffplay -nodisp -autoexit "<file>"`). To compare several short sounds, also give one OGG
-   that plays each three times with short gaps, in an order you state: one hit is too short
-   to judge. You cannot hear them: never say a sound is good.
+   (`ffplay -nodisp -autoexit "<file>"`). You cannot hear them: never say a sound is good.
+
+   **To compare several sounds**, or a new sound with the current one of the game, build the
+   listening page with this script. Never write a page yourself, and add no music or other sound:
+
+   ```sh
+   python3 "${CLAUDE_PLUGIN_ROOT}/scripts/listening_page.py" "<page>.html" --title "<title>" --candidate "<file>" "<label>" --candidate "<file>" "<label>" --current "<current sound>" --start 0.6 --fastest 0.33
+   ```
+
+   - `--candidate` is repeated for each sound; leave `--current` out when the game has none.
+     Choose a title and labels without the characters that the rule on file names above forbids.
+   - `--start` is the interval between two plays at first, in seconds (0.6 if nothing better is
+     known), `--fastest` the shortest one that the game reaches.
+   - Prefer the WAV files: some phones cannot read OGG. Write the page to a temporary folder,
+     never into the game's assets. It is one file with the sounds inside, so the user can open it
+     on a computer or send it to a phone.
+
+   With a current sound, measure it and each candidate with the category of step 2, and report for
+   each candidate the difference in `max momentary loudness`, in LU (candidate minus current).
+   Under 0.4 s a sound has no loudness (`n/a`): say so, and report the difference in
+   `true peak`, in dB, named as a peak and not as loudness. `FAIL` lines on the current sound
+   do not stop the comparison.
+
+   ```sh
+   python3 "${CLAUDE_PLUGIN_ROOT}/scripts/measure.py" "<file>" --category ui|impact
+   ```
+
+   **A sound that repeats fast** (automatic fire, footsteps, ticks) is judged at its fastest
+   cadence from the first round: a sound that pleases alone can tire when it repeats. Tell the
+   user to press "Speed up" and to choose only once the page says "the fastest". Offer short,
+   quiet candidates first, and suggest for the game's code, as a starting point, at most 3 plays
+   per second (then `--fastest 0.33`) and a volume that falls as the cadence rises. The page
+   plays at a constant volume.
 
 5. When no catalogue sound fits, make a recipe of the project. Start from the closest catalogue
    sound, `<sound>`: print it (`plinkfx show <sound>`, the plugin's pinned copy, on Linux and
