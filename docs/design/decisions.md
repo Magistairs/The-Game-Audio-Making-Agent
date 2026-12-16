@@ -17,3 +17,9 @@
 - **Why:** both give approximate notes, pitch detection probably needs a new dependency, and M2 is adaptive music.
 - **Replaces:** nothing
 - **Refused:** nothing
+
+## 2026-12-16 Work on develop, publish on main
+- **Decision:** every change is merged into `develop`. `main` stays the default branch and receives published versions only, through a release PR `develop` → `main` merged with a merge commit, then tagged.
+- **Why:** users install the plugin from `main`, so a new install received unreleased work under the last version number, and the README described features that version did not have.
+- **Replaces:** merging every change directly into `main`.
+- **Refused:** nothing
