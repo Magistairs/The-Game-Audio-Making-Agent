@@ -227,8 +227,9 @@ Plus one shared measurement tool used by every process. SFX synthesis is not reb
   measured values and what to listen for, with the style and mood of the audio direction used
   (or that the project has none). `music-soundfont` also names the instruments, the SoundFont, the
   tempo and who chose the melody (the user or the agent), and `music-adaptive` asks the user to hear the layers alone
-  and together, each variant, and each loop of a track set, and gives one preview OGG that plays
-  the layer changes or track switches, with the time of each. When the
+  and together, each variant, and each loop of a track set. When the game will fade layers or
+  switch tracks, it also gives one preview OGG, kept outside the game's assets, that plays
+  these changes, with the time of each. When the
   user hears clipping or
   dropouts that the measurements do not show, `music-soundfont` first checks the file with
   one ffmpeg command, since playback in a virtual machine often stutters.
@@ -249,7 +250,11 @@ Plus one shared measurement tool used by every process. SFX synthesis is not reb
 - **`music-adaptive`** (`skills/music-adaptive/`, `scripts/render_music.py`): from one song
   file, the full loop plus its layers and variants below, measured as decided in
   [Second milestone](#second-milestone), each recorded in the licence manifest, and written
-  only if all of them pass.
+  only if all of them pass. The skill picks layers when the same music gets fuller, or goes on
+  under a part added while an event lasts (a boss is alive), and a track set when the game moves
+  to a clearly different piece. When a request names stages or a boss, it asks before composing
+  whether the music must change or stay the same and get heavier, since tracks that share theme,
+  chords and tempo are heard as one piece; unattended, it follows the ticket and says so.
 - **Layers** (`LAYERS` in the song file, see [score-format.md](../score-format.md#layers)):
   `{layer name: [instruments]}`. `score.py` refuses an unknown instrument or one listed twice;
   `render_music.py` also requires every instrument in a layer, no empty layer and layer names
@@ -270,8 +275,7 @@ Plus one shared measurement tool used by every process. SFX synthesis is not reb
   licence manifest; only if all of them pass, `-o` (a `.json` file) receives the set manifest:
   `sample_rate` and, per track, `file`, `loop_samples`, `tempo` and `switch_points` (samples from
   the loop start, each rounded on its own). It ships no switching logic (anti-pillar 2): the
-  `music-adaptive` skill, which offers track sets when the game leaves one piece of music for
-  another (menu music stays with `music-soundfont`), shows in prose and a Web Audio example how
+  `music-adaptive` skill (menu music stays with `music-soundfont`) shows in prose and a Web Audio example how
   a game switches at the next switch point of the playing track. The format is in
   [score-format.md](../score-format.md#track-sets), and the README lists track sets.
 - **Metre** (`metre` in a song, for example `(3, 4)`, 4/4 when absent): `score.py` checks it,
