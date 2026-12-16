@@ -1,6 +1,6 @@
 {
   "name": "tgma-audio",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "description": "Processes that make a game's audio: sound effects and music.",
   "author": {
     "name": "Magistairs"
