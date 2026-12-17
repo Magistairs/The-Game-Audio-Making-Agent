@@ -5,6 +5,16 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this
 project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v0.4.0] - 2026-12-17
+
+The plugin is still a work in progress: expect changes.
+
+### Sound effects
+
+- **Added:** a listening page, to choose between several versions of a sound by ear. It is one
+  HTML file with the sounds embedded, and repeats the chosen sound faster and faster, as a game
+  does. `sfx-plinkfx` says when to use it, and `scripts/listening_page.py` writes it.
+
 ## [v0.3.0] - 2026-12-16
 
 The plugin is still a work in progress: expect changes.
@@ -111,5 +121,6 @@ A small update. The plugin is still a work in progress: expect changes.
 - **Changed:** Claude hands over audio files as clickable links to the OGG.
 - **Fixed:** the SoundFont download link for Windows.
 
+[v0.4.0]: https://github.com/Magistairs/The-Game-Making-Agent-Audio/compare/v0.3.0...v0.4.0
 [v0.3.0]: https://github.com/Magistairs/The-Game-Making-Agent-Audio/compare/v0.2.1...v0.3.0
 [v0.2.1]: https://github.com/Magistairs/The-Game-Making-Agent-Audio/compare/5f291eb...v0.2.1

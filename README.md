@@ -60,7 +60,7 @@ From a plinkfx recipe of its own, CC0:
 [sword-clash.ogg](https://github.com/Magistairs/The-Game-Making-Agent-Audio/raw/main/examples/sword-clash.ogg),
 two blades ringing and scraping ([recipe](examples/sfx/sword-clash.json)).
 
-> **Status: early (0.3.0).** Three processes work: synthesised sound effects, SoundFont music
+> **Status: early (0.4.0).** Three processes work: synthesised sound effects, SoundFont music
 > and adaptive music.
 > Linux and Windows. Expect changes.
 
@@ -210,6 +210,10 @@ python3 scripts/rebuild.py <project> [--check] [--only <path or pattern>]
 # Draw the waveform and spectrogram of a file, or of two on the same scales
 # (how to read it: docs/picture.md)
 python3 scripts/picture.py <file> <output.png> [--against <other file>]
+
+# Write a page that repeats one sound at a rising cadence, to choose between candidates by ear
+# (--candidate is repeated; --start and --fastest are the seconds between two plays)
+python3 scripts/listening_page.py <page.html> --title <title> --candidate <file> <label> [--current <file>] --start 0.6 --fastest 0.33
 
 # Check that every audio file and SoundFont of a project has a licence entry
 python3 scripts/licences.py check <project>
