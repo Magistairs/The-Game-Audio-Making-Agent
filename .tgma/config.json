@@ -108,5 +108,12 @@
   "isolation": "this-machine",
   "sensitivePaths": [
     ".claude-plugin/**"
+  ],
+  "watchedPrPaths": [
+    "audio/**",
+    "assets/audio/**",
+    "src/audio/**",
+    "**/*.ogg",
+    "**/*.wav"
   ]
 }
