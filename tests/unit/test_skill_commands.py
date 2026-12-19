@@ -31,3 +31,9 @@ def test_skill_commands_quote_every_path():
         text = (ROOT / "skills" / skill / "SKILL.md").read_text(encoding="utf-8")
         assert list(commands(text)), skill
         assert unquoted_paths(text) == [], skill
+
+
+def test_descriptions_lead_with_the_trigger():
+    for skill in (ROOT / "skills").glob("*/SKILL.md"):
+        header = skill.read_text(encoding="utf-8").split("---")[1]
+        assert re.search(r"(?m)^description: Use when .{1,291}$", header), skill

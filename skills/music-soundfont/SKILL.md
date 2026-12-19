@@ -1,6 +1,6 @@
 ---
 name: music-soundfont
-description: Compose game music or a measured OGG loop from code with SoundFont, FluidSynth and ffmpeg. Track licences.
+description: Use when composing a standalone game track or looping theme. Write the score in code, render with a SoundFont and FluidSynth, measure the OGG and record its licence.
 ---
 
 # Music through a SoundFont

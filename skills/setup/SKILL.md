@@ -1,6 +1,6 @@
 ---
 name: setup
-description: Check missing audio tools or SoundFonts without installing anything.
+description: Use when setting up game audio or diagnosing a missing audio tool or SoundFont. Check prerequisites and show installation steps without installing anything.
 ---
 
 # Setup

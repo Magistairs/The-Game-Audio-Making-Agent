@@ -1,6 +1,6 @@
 ---
 name: sfx-plinkfx
-description: Make measured game sound effects such as clicks, coins, jumps or hits from plinkfx sounds or recipes. CC0 WAV and OGG.
+description: Use when making a game sound effect such as a UI click, hit, coin or jump. Render a plinkfx sound or recipe to measured CC0 WAV and OGG files.
 ---
 
 # Sound effects through plinkfx
