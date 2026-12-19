@@ -242,3 +242,7 @@ your project's `audio-licences.json` ([format](docs/licence-manifest.md)).
 ---
 
 Made with [The Game Making Agent](https://github.com/Magistairs/The-Game-Making-Agent).
+
+## Direction and review
+
+Use `/tgma-audio:audio` for planning or reviewing sound design, music, audio feedback or mixing. This guidance needs no asset generation.
