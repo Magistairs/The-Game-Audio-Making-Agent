@@ -1,6 +1,6 @@
 ---
 name: sfx-plinkfx
-description: Use when the user wants a synthesised sound effect (UI click, coin, jump, hit, explosion...) added to a game project. Renders a plinkfx catalogue sound, or a recipe of the project, to WAV and OGG, measures it and records its CC0 licence. No API key.
+description: Use when making a synthesised sound effect such as a UI click, hit, coin or jump. Render a plinkfx sound or recipe to WAV and OGG, measure it and record its CC0 licence. No API key.
 ---
 
 # Sound effects through plinkfx
@@ -13,12 +13,17 @@ character, newline included, or one of ``$ ` " \ ; & | < > ( )``, never put it i
 command: stop and ask the user to rename the file. The script's own name check comes too late:
 the shell expands the command first.
 
-1. Pick a sound by name. List the catalogue (name, plinkfx category, description), or one
-   category of it (`python` instead of `python3` on Windows). The script runs the plugin's
-   pinned plinkfx: never use `npx` or another copy.
+1. If you know the exact catalogue name, render it directly. Otherwise list just
+   one category (button → `ui`, coin → `pickup`, collision → `hit`). Reserve unfiltered
+   `--list` for broad discovery. Use the pinned copy (`python` on Windows), never `npx`.
+
+   For impacts, search with `--list hit` and set the loudness with `--category impact`
+   in step 2. Choose the catalogue filter from this list.
+
+   `alert card creature explosion farm footstep hit horror jingle jump magic mechanic nature pickup powerup puzzle scifi shoot ui vehicle world`
 
    ```sh
-   python3 "${CLAUDE_PLUGIN_ROOT}/scripts/sfx_plinkfx.py" --list [category]
+   python3 "${CLAUDE_PLUGIN_ROOT}/scripts/sfx_plinkfx.py" --list ui
    ```
 
 2. Render it into the game project (`python` instead of `python3` on Windows):

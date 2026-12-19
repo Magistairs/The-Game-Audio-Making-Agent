@@ -1,12 +1,12 @@
 ---
 name: music-soundfont
-description: Use when the user wants music or a music loop for a game, made from a song written as code and rendered through a SoundFont (FluidSynth and ffmpeg). Produces a measured OGG loop and records its licence.
+description: Use when composing a standalone music track or looping theme. Write the score in code, render with a SoundFont and FluidSynth, measure the OGG and record its licence.
 ---
 
 # Music through a SoundFont
 
 See [sheet.md](sheet.md) for what this process costs and produces. If a tool or a SoundFont
-is missing, run the `setup` skill: never install or download anything.
+is missing, run the `tgma-audio:setup` skill: never install or download anything.
 
 1. **Gather the brief**, before writing the song: the style, the use in the game (menu,
    exploration, combat, boss...), the mood, an approximate loop length, and whether the loop
@@ -106,7 +106,7 @@ is missing, run the `setup` skill: never install or download anything.
    SoundFont is matched in the manifest by file name (give its full path, not a symlink to it).
 
    For layers the game can stack or fade, or variants (faster, transposed), use the
-   `music-adaptive` skill.
+   `tgma-audio:music-adaptive` skill.
 
 5. **Balance** with a `MIX` dictionary in the song file, the gain of an instrument in dB (0
    when absent): `MIX = {"drums": -3, "lead": 2}`.
