@@ -5,8 +5,7 @@ description: Use when the game needs adaptive music, stackable layers, loop vari
 
 # Adaptive music: layers, variants and track sets
 
-Apply the project's relevant skills once, including code and naming rules.
-Keep required checks. Stop on conflicts or missing prerequisites.
+Use relevant project skills and conventions. Keep required checks, flag conflicts and never call back into the invoking skill.
 
 See [sheet.md](sheet.md) for what this process costs and produces. If a tool or a SoundFont
 is missing, run the `tgma-audio:setup` skill: never install or download anything.
@@ -25,7 +24,7 @@ theme, chords and tempo are heard as one piece: make them layers of one song. Wh
 answer, follow the ticket and say so. A track set takes no `LAYERS`: render each layered song on
 its own.
 
-Menu music hands over to no track on a bar line: make it with `music-soundfont`.
+Menu music hands over to no track on a bar line: make it with `tgma-audio:music-soundfont`.
 
 **File names in commands.** If a file or folder name in a song, set or output path has a control
 character, newline included, or one of ``$ ` " \ ; & | < > ( )``, never put it in a shell

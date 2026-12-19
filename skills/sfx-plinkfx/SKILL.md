@@ -5,8 +5,7 @@ description: Use when making a game sound effect such as a UI click, hit, coin o
 
 # Sound effects through plinkfx
 
-Apply the project's relevant skills once, including code and naming rules.
-Keep required checks. Stop on conflicts or missing prerequisites.
+Use relevant project skills and conventions. Keep required checks, flag conflicts and never call back into the invoking skill.
 
 Facts to choose this process: [sheet.md](sheet.md). It needs ffmpeg and the pinned plinkfx;
 if the script reports one missing, give the user the install line it prints and stop.
@@ -17,10 +16,12 @@ command: stop and ask the user to rename the file. The script's own name check c
 the shell expands the command first.
 
 1. If you know the exact catalogue name, render it directly. Otherwise list just
-   the relevant plinkfx category (for a button click, `ui`). Use the whole catalogue
-   only for broad discovery or when the category is unknown. The catalogue filter
-   is independent of the loudness target in step 2. Use the pinned copy only
-   (`python` on Windows), never `npx`.
+   one category (button → `ui`, coin → `pickup`, collision → `hit`). Reserve unfiltered
+   `--list` for broad discovery. Use the pinned copy (`python` on Windows), never `npx`.
+
+   Catalogue filters (independent of the loudness target in step 2)
+
+   `alert card creature explosion farm footstep hit horror jingle jump magic mechanic nature pickup powerup puzzle scifi shoot ui vehicle world`
 
    ```sh
    python3 "${CLAUDE_PLUGIN_ROOT}/scripts/sfx_plinkfx.py" --list ui

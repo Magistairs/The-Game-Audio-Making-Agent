@@ -5,8 +5,7 @@ description: Use when setting up game audio or diagnosing a missing audio tool o
 
 # Setup
 
-Apply the project's relevant skills once, including code and naming rules.
-Keep required checks. Report conflicts and missing prerequisites.
+Use relevant project skills and conventions. Keep required checks, flag conflicts and never call back into the invoking skill.
 
 1. Run the check on the game project (`python` instead of `python3` on Windows):
 

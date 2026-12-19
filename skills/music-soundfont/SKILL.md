@@ -5,8 +5,7 @@ description: Use when composing a standalone game track or looping theme. Write 
 
 # Music through a SoundFont
 
-Apply the project's relevant skills once, including code and naming rules.
-Keep required checks. Stop on conflicts or missing prerequisites.
+Use relevant project skills and conventions. Keep required checks, flag conflicts and never call back into the invoking skill.
 
 See [sheet.md](sheet.md) for what this process costs and produces. If a tool or a SoundFont
 is missing, run the `tgma-audio:setup` skill: never install or download anything.
