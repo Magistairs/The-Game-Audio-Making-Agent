@@ -1,12 +1,15 @@
 ---
 name: music-adaptive
-description: Use when the user wants adaptive or interactive game music, that is layers a game can stack or fade (base, percussion, lead), variants of one loop (faster, slower, transposed), or a track set of different tracks a game switches between on a bar line. Renders them from songs written as code (FluidSynth and ffmpeg), measures each OGG and records its licence.
+description: Compose adaptive game music with layers, loop variants or bar-aligned track changes. Render and measure OGG files.
 ---
 
 # Adaptive music: layers, variants and track sets
 
+Apply the project's relevant skills once, including code and naming rules.
+Keep required checks. Stop on conflicts or missing prerequisites.
+
 See [sheet.md](sheet.md) for what this process costs and produces. If a tool or a SoundFont
-is missing, run the `setup` skill: never install or download anything.
+is missing, run the `tgma-audio:setup` skill: never install or download anything.
 
 Choose by what the game reacts with:
 

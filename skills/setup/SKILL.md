@@ -1,9 +1,12 @@
 ---
 name: setup
-description: Use when the user sets up the audio tools of a game project, asks what is missing to make sounds or music, or when an audio script fails on a missing tool or SoundFont. Checks and explains, installs nothing.
+description: Check missing audio tools or SoundFonts without installing anything.
 ---
 
 # Setup
+
+Apply the project's relevant skills once, including code and naming rules.
+Keep required checks. Report conflicts and missing prerequisites.
 
 1. Run the check on the game project (`python` instead of `python3` on Windows):
 
