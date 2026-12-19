@@ -1,6 +1,6 @@
 ---
 name: music-adaptive
-description: Use when the game needs adaptive music, stackable layers, loop variants or track changes aligned to bars. Render and measure OGG files.
+description: Use when the project needs adaptive music, stackable layers, loop variants or track changes aligned to bars. Render and measure OGG files.
 ---
 
 # Adaptive music: layers, variants and track sets
