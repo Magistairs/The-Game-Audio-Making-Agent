@@ -1,11 +1,9 @@
 ---
 name: music-adaptive
-description: Use when the project needs adaptive music, stackable layers, loop variants or track changes aligned to bars. Render and measure OGG files.
+description: Use when composing adaptive or interactive music with layers to stack or fade, faster, slower or transposed loop variants, or tracks that switch on a bar line. Measure each OGG and record its licence.
 ---
 
 # Adaptive music: layers, variants and track sets
-
-Use relevant project skills and conventions. Keep required checks, flag conflicts and never call back into the invoking skill.
 
 See [sheet.md](sheet.md) for what this process costs and produces. If a tool or a SoundFont
 is missing, run the `tgma-audio:setup` skill: never install or download anything.
@@ -60,11 +58,11 @@ command: stop and ask the user to rename the file.
    `scripts/measure.py --category music --loop`. A layer is checked for true peak, clipped runs,
    DC offset, loop seam and total silence only: it is quieter than the loop by design and may rest.
 4. **Fix a failed check** (exit 1: nothing at all is written or recorded) as in step 6 of
-   `music-soundfont`. A layer that is entirely silent needs notes, or another grouping.
-5. **Hand over** every file as in step 7 of `music-soundfont` (absolute Markdown links, offer to
-   play them, never a verdict on the sound): the full loop, each layer and each variant. The
-   render prints no measured values for a layer that passes. Ask the user to listen to the
-   layers alone and together, and to each variant.
+   `tgma-audio:music-soundfont`. A silent layer needs notes or a different grouping.
+5. **Hand over** the full loop, each layer and each variant as in step 7 of
+   `tgma-audio:music-soundfont`. Give absolute Markdown links and offer to play the files.
+   Never give a verdict on the sound. The render prints no measured values for a layer that
+   passes. Ask the user to listen to the layers alone and together, and to each variant.
 
    **Preview the changes** when the game will fade layers or switch tracks, since separate loops
    do not let the user hear a hand-over: with ffmpeg, make one OGG outside the game's assets,

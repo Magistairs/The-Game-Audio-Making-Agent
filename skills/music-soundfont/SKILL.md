@@ -5,8 +5,6 @@ description: Use when composing a standalone music track or looping theme. Write
 
 # Music through a SoundFont
 
-Use relevant project skills and conventions. Keep required checks, flag conflicts and never call back into the invoking skill.
-
 See [sheet.md](sheet.md) for what this process costs and produces. If a tool or a SoundFont
 is missing, run the `tgma-audio:setup` skill: never install or download anything.
 
@@ -108,7 +106,7 @@ is missing, run the `tgma-audio:setup` skill: never install or download anything
    SoundFont is matched in the manifest by file name (give its full path, not a symlink to it).
 
    For layers the game can stack or fade, or variants (faster, transposed), use the
-   `music-adaptive` skill.
+   `tgma-audio:music-adaptive` skill.
 
 5. **Balance** with a `MIX` dictionary in the song file, the gain of an instrument in dB (0
    when absent): `MIX = {"drums": -3, "lead": 2}`.

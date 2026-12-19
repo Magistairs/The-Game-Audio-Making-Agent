@@ -1,11 +1,9 @@
 ---
 name: sfx-plinkfx
-description: Use when making a sound effect such as a UI click, hit, coin or jump. Render a plinkfx sound or recipe to measured CC0 WAV and OGG files.
+description: Use when making a synthesised sound effect such as a UI click, hit, coin or jump. Render a plinkfx sound or recipe to WAV and OGG, measure it and record its CC0 licence. No API key.
 ---
 
 # Sound effects through plinkfx
-
-Use relevant project skills and conventions. Keep required checks, flag conflicts and never call back into the invoking skill.
 
 Facts to choose this process: [sheet.md](sheet.md). It needs ffmpeg and the pinned plinkfx;
 if the script reports one missing, give the user the install line it prints and stop.
@@ -19,7 +17,8 @@ the shell expands the command first.
    one category (button → `ui`, coin → `pickup`, collision → `hit`). Reserve unfiltered
    `--list` for broad discovery. Use the pinned copy (`python` on Windows), never `npx`.
 
-   Catalogue filters (independent of the loudness target in step 2)
+   For impacts, search with `--list hit` and set the loudness with `--category impact`
+   in step 2. Choose the catalogue filter from this list.
 
    `alert card creature explosion farm footstep hit horror jingle jump magic mechanic nature pickup powerup puzzle scifi shoot ui vehicle world`
 

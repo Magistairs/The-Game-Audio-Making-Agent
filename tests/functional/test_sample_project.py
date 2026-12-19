@@ -21,6 +21,7 @@ def require_tools(folder):
 
 
 def test_catalogue_filters_match_the_pinned_tool(capsys):
+    tools.require("plinkfx")
     skill = (tools.PLUGIN_ROOT / "skills/sfx-plinkfx/SKILL.md").read_text(encoding="utf-8")
     assert sfx_plinkfx.main(["--list"]) == 0
     rows = [line.split(maxsplit=2) for line in capsys.readouterr().out.splitlines()]

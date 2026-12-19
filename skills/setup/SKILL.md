@@ -5,8 +5,6 @@ description: Use when setting up audio for a project or diagnosing a missing aud
 
 # Setup
 
-Use relevant project skills and conventions. Keep required checks, flag conflicts and never call back into the invoking skill.
-
 1. Run the check on the project (`python` instead of `python3` on Windows):
 
    ```sh
